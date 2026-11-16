@@ -29,8 +29,6 @@ pub async fn execute(config_path: &Path, site_name: &str) -> std::result::Result
     let stack_uuid = site.stack_uuid.as_deref().ok_or_else(|| {
         CoolifyError::Validation(format!("Sitio '{site_name}' no tiene stack_uuid"))
     })?;
-    let theme_dir = format!("/var/www/html/wp-content/themes/{}", site.theme_name);
-    let glory_dir = format!("{theme_dir}/Glory");
     let target = settings.resolve_site_target(site)?;
 
     let mut ssh = SshClient::from_vps(&target.vps);
@@ -38,8 +36,15 @@ pub async fn execute(config_path: &Path, site_name: &str) -> std::result::Result
 
     let wp_container = docker::find_wordpress_container(&ssh, stack_uuid).await?;
 
-    /* Estado del tema */
-    println!("=== Tema ({}) ===", site.theme_name);
+    /* [CM-DEPLOY-TEMA-ACTIVO] Estado del tema que WordPress sirve, no del configurado:
+     * si difieren, el configurado es un directorio que nadie carga. */
+    let tema_activo =
+        crate::services::theme_manager::resolver_tema_activo(&ssh, &wp_container, &site.theme_name)
+            .await;
+    let theme_dir = format!("/var/www/html/wp-content/themes/{tema_activo}");
+    let glory_dir = format!("{theme_dir}/Glory");
+
+    println!("=== Tema ({tema_activo}) ===");
     let script = format!(
         "cd {theme_dir} && git config --global --add safe.directory {theme_dir} 2>/dev/null; echo 'Branch:' $(git rev-parse --abbrev-ref HEAD) && echo 'Commit:' $(git log -1 --format='%h %s (%cr)') && echo '---' && git status --short",
         theme_dir = theme_dir

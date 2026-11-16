@@ -129,7 +129,9 @@ pub async fn execute(p: &ParamsDeployTheme<'_>) -> std::result::Result<(), Cooli
                     manifest.artifacts.len()
                 );
             }
-            Err(error) if crate::services::backup_tolerancia::es_error_contenedor_inestable(&error) => {
+            Err(error)
+                if crate::services::backup_tolerancia::es_error_contenedor_inestable(&error) =>
+            {
                 crate::services::backup_tolerancia::avisar_sin_backup_db("deploy", &error);
             }
             Err(error) => {
@@ -150,38 +152,55 @@ pub async fn execute(p: &ParamsDeployTheme<'_>) -> std::result::Result<(), Cooli
         .clone()
         .or_else(|| settings.smtp.as_ref().map(|s| s.as_smtp_config()));
 
-    if update {
-        let params_actualizar = ActualizarTema {
-            settings: &settings,
-            site,
-            ssh: &ssh,
-            wp_container: &wp_container,
-            stack_uuid,
-            glory_branch,
-            library_branch,
-            skip_react,
-            force,
-            effective_smtp: effective_smtp.as_ref(),
-        };
-        deploy_actualizar(&params_actualizar).await?;
-    } else {
-        theme_manager::install_glory_theme(
-            &ssh,
-            &wp_container,
-            &settings.glory,
-            glory_branch,
-            library_branch,
-            &site.theme_name,
-            skip_react,
-        )
-        .await?;
-    }
+    /* [CM-DEPLOY-TEMA-ACTIVO] Se despliega al tema que WordPress sirve de verdad.
+     * `themeName` de settings.json es una suposicion y puede apuntar a un
+     * directorio que WP no carga (caso guillermo: 'glorytemplate' configurado,
+     * 'glory' activo): el deploy terminaria en verde sin publicar nada. */
+    let tema_activo =
+        theme_manager::resolver_tema_activo(&ssh, &wp_container, &site.theme_name).await;
+    let tema_activo = tema_activo.as_str();
+
+    let params_tema = ActualizarTema {
+        settings: &settings,
+        site,
+        ssh: &ssh,
+        wp_container: &wp_container,
+        stack_uuid,
+        glory_branch,
+        library_branch,
+        skip_react,
+        force,
+        effective_smtp: effective_smtp.as_ref(),
+        theme_name: tema_activo,
+    };
+    desplegar_tema(&params_tema, update).await?;
 
     println!("Tema desplegado exitosamente en '{site_name}'.");
 
     verificar_salud_colateral(&settings, site_name, &target, &ssh).await?;
 
     Ok(())
+}
+
+/* Elige entre instalar el tema entero o actualizarlo (git pull + build).
+ * [CM-DEPLOY-TEMA-ACTIVO] Ambos caminos reciben el tema YA resuelto. */
+async fn desplegar_tema(
+    p: &ActualizarTema<'_>,
+    update: bool,
+) -> std::result::Result<(), CoolifyError> {
+    if update {
+        return deploy_actualizar(p).await;
+    }
+    theme_manager::install_glory_theme(
+        p.ssh,
+        p.wp_container,
+        &p.settings.glory,
+        p.glory_branch,
+        p.library_branch,
+        p.theme_name,
+        p.skip_react,
+    )
+    .await
 }
 
 /* Rama --update: git pull del tema + Glory con rollback ante fallo. */
@@ -196,10 +215,12 @@ struct ActualizarTema<'a> {
     skip_react: bool,
     force: bool,
     effective_smtp: Option<&'a SmtpConfig>,
+    /* Tema resuelto desde WordPress (CM-DEPLOY-TEMA-ACTIVO), no el configurado. */
+    theme_name: &'a str,
 }
 
 async fn deploy_actualizar(p: &ActualizarTema<'_>) -> std::result::Result<(), CoolifyError> {
-    let theme_dir = format!("/var/www/html/wp-content/themes/{}", p.site.theme_name);
+    let theme_dir = format!("/var/www/html/wp-content/themes/{}", p.theme_name);
     let glory_dir = format!("{}/Glory", theme_dir);
 
     let previous_git = docker::docker_exec(
@@ -230,7 +251,7 @@ async fn deploy_actualizar(p: &ActualizarTema<'_>) -> std::result::Result<(), Co
             glory_config: &p.settings.glory,
             glory_branch: p.glory_branch,
             library_branch: p.library_branch,
-            theme_name: &p.site.theme_name,
+            theme_name: p.theme_name,
             skip_react: p.skip_react,
             force: p.force,
             php_config: p.site.php_config.as_ref(),
