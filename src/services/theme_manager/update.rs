@@ -6,7 +6,8 @@ use super::fases::{
     fase_sincronizar_composer, fase_tema_existe,
 };
 use super::{
-    base64_encode, obtener_hash_archivo_remoto, CtxActualizacionTema, ParamsActualizacionTema,
+    base64_encode, obtener_hash_archivo_remoto, resolver_tema_activo, CtxActualizacionTema,
+    ParamsActualizacionTema,
 };
 use crate::domain::SmtpConfig;
 use crate::error::CoolifyError;
@@ -34,8 +35,14 @@ pub async fn update_glory_theme(
     } = *params;
     tracing::info!("Actualizando tema Glory (branch: {glory_branch}) en contenedor {container_id}");
 
+    /* [CM-DEPLOY-TEMA-ACTIVO] Se despliega al tema que WordPress sirve, no al
+     * nombre configurado: si difieren, el configured apunta a un directorio
+     * que nadie carga y el cambio nunca se ve en el sitio. */
+    let activo = resolver_tema_activo(ssh, container_id, theme_name).await;
+    let theme_name = activo.as_str();
+
     /* [119A-3] Orquestador fino: cada fase vive en `fase_*` abajo. */
-    let ctx = CtxActualizacionTema::nuevo(params);
+    let ctx = CtxActualizacionTema::nuevo(params, theme_name).await;
 
     /* Verificar que el tema existe */
     if !fase_tema_existe(&ctx).await? {
