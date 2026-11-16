@@ -160,6 +160,9 @@ pub(super) async fn fase_compilar_react(
     despues: Option<String>,
 ) -> std::result::Result<(), CoolifyError> {
     let (ssh, container_id) = (ctx.ssh, ctx.container_id);
+    /* [CM-DEPLOY-TEMA-ACTIVO] `react_dir` es donde vive el `package.json` que
+     * compila: la raiz del tema o `Glory/assets/react` (ver `resolver_directorio_react`). */
+    let react_dir = ctx.react_dir.as_str();
     /* Verificar/instalar node si es necesario (puede faltar tras recrear contenedor) */
     let node_check = docker::docker_exec(
         ssh,
@@ -180,7 +183,7 @@ pub(super) async fn fase_compilar_react(
         container_id,
         &format!(
             "test -f {}/node_modules/.package-lock.json && echo ok || echo missing",
-            ctx.theme_dir
+            react_dir
         ),
     )
     .await
@@ -197,10 +200,7 @@ pub(super) async fn fase_compilar_react(
         let result = docker::docker_exec(
             ssh,
             container_id,
-            &format!(
-                "cd {} && npm install --no-audit --no-fund 2>&1",
-                ctx.theme_dir
-            ),
+            &format!("cd {react_dir} && npm install --no-audit --no-fund 2>&1"),
         )
         .await?;
         if !result.success() {
@@ -215,11 +215,11 @@ pub(super) async fn fase_compilar_react(
         );
     }
 
-    tracing::info!("Compilando React ({})...", ctx.theme_name);
+    tracing::info!("Compilando React en {react_dir}...");
     let result = docker::docker_exec(
         ssh,
         container_id,
-        &format!("cd {} && npm run build 2>&1", ctx.theme_dir),
+        &format!("cd {react_dir} && npm run build 2>&1"),
     )
     .await?;
     if result.success() {

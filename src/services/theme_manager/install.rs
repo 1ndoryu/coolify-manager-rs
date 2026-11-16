@@ -90,9 +90,11 @@ fi"#,
      * Se ejecuta siempre para que cambios en lockfiles/subpaquetes no dependan
      * de node_modules stale dentro del contenedor. */
     if !skip_react {
+        /* [CM-DEPLOY-TEMA-ACTIVO] Igual que en `update`: el proyecto Vite puede
+         * estar en la raiz o en `Glory/assets/react` (glorytemplate). */
+        let react_dir = super::resolver_directorio_react(ssh, container_id, &theme_dir).await;
         let npm_script = format!(
-            "cd {theme_dir} && npm install --no-audit --no-fund 2>&1 && npm run build 2>&1",
-            theme_dir = theme_dir
+            "cd {react_dir} && npm install --no-audit --no-fund 2>&1 && npm run build 2>&1"
         );
         let result = docker::docker_exec(ssh, container_id, &npm_script).await?;
         if !result.success() {
