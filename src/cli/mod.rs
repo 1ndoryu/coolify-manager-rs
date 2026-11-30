@@ -1106,6 +1106,11 @@ pub enum Command {
         #[arg(long, default_value_t = false)]
         accept_dns: bool,
 
+        /// Vuelve a los valores por defecto antes de aplicar los flags
+        /// (`tailscale up --reset`); necesario si el nodo se configuro a mano
+        #[arg(long, default_value_t = false)]
+        reset: bool,
+
         /// URL HTTP opcional a probar desde el host
         #[arg(long)]
         probe_url: Option<String>,

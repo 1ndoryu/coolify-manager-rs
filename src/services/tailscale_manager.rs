@@ -34,6 +34,11 @@ pub struct TailscaleBootstrapRequest {
     pub hostname: Option<String>,
     pub advertise_tags: Option<String>,
     pub accept_dns: bool,
+    /// [28AA-2] `tailscale up --reset`: vuelve a los valores por defecto antes
+    /// de aplicar los flags. Sin el, un nodo que alguna vez se configuro a
+    /// mano rechaza el comando con «requires mentioning all non-default
+    /// flags» y hay que repetirlos todos a mano.
+    pub reset: bool,
     pub probe_url: Option<String>,
     pub probe_method: String,
     pub probe_body: Option<String>,
@@ -261,6 +266,11 @@ fn build_tailscale_up_command(request: &TailscaleBootstrapRequest) -> String {
             if request.accept_dns { "true" } else { "false" }
         ),
     ];
+    /* [28AA-2] `--reset` va primero: vuelve a los valores por defecto y los
+     * flags posteriores son los que se aplican. */
+    if request.reset {
+        tokens.push("--reset".to_string());
+    }
     if let Some(hostname) = request.hostname.as_deref() {
         tokens.push(format!("--hostname={hostname}"));
     }
@@ -379,6 +389,7 @@ mod tests {
             hostname: Some("coolify-vps1".to_string()),
             advertise_tags: Some("tag:vps".to_string()),
             accept_dns: false,
+            reset: false,
             probe_url: None,
             probe_method: "POST".to_string(),
             probe_body: None,
@@ -401,6 +412,23 @@ mod tests {
         assert!(command.contains("--hostname=coolify-vps1"));
         assert!(command.contains("--advertise-tags=tag:vps"));
         assert!(command.contains("--accept-dns=false"));
+    }
+
+    /* [28AA-2] Sin `--reset` un nodo configurado a mano rechaza `tailscale up`
+     * con «requires mentioning all non-default flags» y hay que repetirlos todos. */
+    #[test]
+    fn reset_se_antepone_a_los_demas_flags() {
+        let mut peticion = request();
+        peticion.reset = true;
+        let command = build_tailscale_up_command(&peticion);
+        let reset = command.find("--reset").expect("--reset en el comando");
+        let hostname = command.find("--hostname=").expect("--hostname en el comando");
+        assert!(reset < hostname, "{command}");
+    }
+
+    #[test]
+    fn sin_reset_el_comando_no_lo_lleva() {
+        assert!(!build_tailscale_up_command(&request()).contains("--reset"));
     }
 
     #[test]
