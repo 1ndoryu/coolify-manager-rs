@@ -13,6 +13,7 @@ pub mod control_plane_audit_manager;
 pub mod database_manager;
 pub mod dns_manager;
 pub mod docker_host_cleanup_manager;
+pub mod espera_arranque;
 pub mod health_manager;
 pub mod host_maintenance_manager;
 pub mod host_optimization_manager;

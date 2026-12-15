@@ -20,9 +20,10 @@ use crate::error::CoolifyError;
 use crate::infra::coolify_api::CoolifyApiClient;
 use crate::infra::ssh_client::SshClient;
 use crate::infra::validation;
-use crate::services::{restart_policy, site_capabilities, volume_manager};
+use crate::services::{espera_arranque, health_manager, restart_policy, site_capabilities, volume_manager};
 
 use std::path::Path;
+use std::time::Duration;
 
 pub async fn execute(
     config_path: &Path,
@@ -99,9 +100,16 @@ pub async fn execute(
                  * FAIL 4 s despues y el servicio quedo sin contenedores). No se
                  * afirma exito: se dice lo que se sabe y como confirmarlo. */
                 println!(
-                    "'{}': orden de reinicio aceptada por Coolify (corre en segundo plano). Confirma con 'health --name {}'.",
-                    site.nombre, site.nombre
+                    "'{}': orden de reinicio aceptada por Coolify; esperando a que el contenedor arranque...",
+                    site.nombre
                 );
+                /* [M1] La API responde 202 y el reinicio real sigue en segundo plano: se espera
+                 * al contenedor con `docker ps` y se pasa el health gate antes de dar por bueno. */
+                let mut ssh = SshClient::from_vps(&target.vps);
+                ssh.connect().await?;
+                espera_arranque::esperar_contenedores_arriba(&ssh, uuid, Duration::from_secs(espera_arranque::ESPERA_SECS)).await?;
+                health_manager::assert_site_healthy(&settings, site, &ssh).await?;
+                println!("'{}': reiniciado y sano (contenedor arriba y health OK).", site.nombre);
 
                 /* [124A-IMAGE404] Coolify puede reescribir compose con named volumes.
                  * Para templates Rust, forzar bind mount y reiniciar con compose correcto. */

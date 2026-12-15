@@ -26,9 +26,10 @@ use crate::error::CoolifyError;
 use crate::infra::coolify_api::CoolifyApiClient;
 use crate::infra::ssh_client::SshClient;
 use crate::infra::validation;
-use crate::services::{backup_manager, health_manager, site_capabilities, volume_manager};
+use crate::services::{backup_manager, espera_arranque, health_manager, restart_policy, site_capabilities, volume_manager};
 
 use std::path::Path;
+use std::time::Duration;
 
 pub async fn execute(
     config_path: &Path,
@@ -92,7 +93,14 @@ pub async fn execute(
      *
      * [504A-ALREADY-RUNNING] Si el start devuelve HTTP 400 "already running"
      * (auto-restart de Docker), también es inofensivo — el servicio ya corre. */
-    reiniciar_servicio(&api, stack_uuid).await?;
+    /* [M1] Antes de tocar el servicio, un sitio de imagen local debe tener su imagen
+     * cargada: sin ella Coolify lo para y ya no puede recrearlo. */
+    let mut ssh_redeploy = SshClient::from_vps(&target.vps);
+    if let Some(image_ref) = site.image_ref.as_deref().filter(|r| restart_policy::usa_imagen_local_cm(Some(r))) {
+        ssh_redeploy.connect().await?;
+        espera_arranque::comprobar_imagen_local(&ssh_redeploy, image_ref).await?;
+    }
+    reiniciar_servicio(&api, stack_uuid, &mut ssh_redeploy).await?;
 
     println!("Redeploy iniciado para '{site_name}'. Esperando estabilizacion...");
 
@@ -168,6 +176,7 @@ async fn backup_pre_redeploy(
 async fn reiniciar_servicio(
     api: &CoolifyApiClient,
     stack_uuid: &str,
+    ssh: &mut SshClient,
 ) -> std::result::Result<(), CoolifyError> {
     let stop_result = api.stop_service(stack_uuid).await;
     match &stop_result {
@@ -193,6 +202,12 @@ async fn reiniciar_servicio(
             }
         }
     }
+    /* [M1] `start` acepta y arranca en segundo plano: se espera a que el contenedor
+     * esté arriba en `docker ps` antes de seguir con la estabilización. */
+    if ssh.session.is_none() {
+        ssh.connect().await?;
+    }
+    espera_arranque::esperar_contenedores_arriba(ssh, stack_uuid, Duration::from_secs(espera_arranque::ESPERA_SECS)).await?;
     Ok(())
 }
 

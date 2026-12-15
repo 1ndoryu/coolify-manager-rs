@@ -13,9 +13,12 @@
 use crate::config::Settings;
 use crate::error::CoolifyError;
 use crate::infra::coolify_api::CoolifyApiClient;
+use crate::infra::ssh_client::SshClient;
 use crate::infra::validation;
+use crate::services::espera_arranque;
 
 use std::path::Path;
+use std::time::Duration;
 
 pub async fn execute(config_path: &Path, site_name: &str) -> std::result::Result<(), CoolifyError> {
     let settings = Settings::load(config_path)?;
@@ -29,7 +32,12 @@ pub async fn execute(config_path: &Path, site_name: &str) -> std::result::Result
     let api = CoolifyApiClient::new(&target.coolify)?;
     tracing::info!("Deteniendo '{site_name}'...");
     api.stop_service(uuid).await?;
-    println!("'{site_name}' detenido (contenedores parados; imagen y datos intactos).");
+    /* [M1] La API acepta la orden y para en segundo plano: se comprueba con `docker ps`
+     * que no queda ningún contenedor corriendo antes de decir «detenido». */
+    let mut ssh = SshClient::from_vps(&target.vps);
+    ssh.connect().await?;
+    espera_arranque::esperar_stack_parado(&ssh, uuid, Duration::from_secs(30)).await?;
+    println!("'{site_name}' detenido (0 contenedores corriendo; imagen y datos intactos).");
     println!("Rearranque: botón Start en Coolify o 'deploy-service --name {site_name}' (Rust).");
     Ok(())
 }
