@@ -274,7 +274,7 @@ coolify-manager set-build-mode --name mi-rust --mode builder
 
 - `builder` falla cerrado: si el commit de la app no casa con el sha del tag o el árbol del framework no casa con `FRAMEWORK_TREE`, no se construye.
 - Nota: el texto de ayuda de `set-build-mode --mode` lista solo `laptop | vps`; el código acepta además `builder` (`src/domain/mod.rs`). Pendiente de corregir el texto.
-- Retención en la VPS 89 (`cm-sweep`, **cada 15 min** desde el 2026-10-19; última línea de `/var/log/cm-sweep.log` = estado; techos 20 + 10 + 13 + 20 + 15 = 78 GB sobre un disco de 96). El nivel (0 mantenimiento ≥ 25 GB libres, 1 aviso, 2 suelo < 15 GB) solo cambia los umbrales de antigüedad. **Un build en marcha ya no salta la corrida:** solo se omite lo que necesita el lock de `cm-heavy` (targets e `incremental`); docker, `/tmp`, `/var/tmp` ajeno y cachés de casa se limpian igual.
+- Retención en el taller (`cm-sweep`, **cada 15 min** desde el 2026-10-19; última línea de `/var/log/cm-sweep.log` = estado; techos 20 + 10 + 13 + 20 + 15 = 78 GB sobre un disco de 96). El nivel (0 mantenimiento ≥ 25 GB libres, 1 aviso, 2 suelo < 15 GB) solo cambia los umbrales de antigüedad. **Un build en marcha ya no salta la corrida:** solo se omite lo que necesita el lock de `cm-heavy` (targets e `incremental`); docker, `/tmp`, `/var/tmp` ajeno y cachés de casa se limpian igual.
 
 | Qué | Política |
 |---|---|
@@ -316,7 +316,7 @@ coolify-manager redeploy --name mi-sitio
 coolify-manager redeploy --name mi-sitio --skip-backup
 ```
 
-> En stacks Rust, `redeploy` usa el mismo flujo protegido que `deploy-service` (build + swap sin stop/start) y compila según `buildMode` (en Rust, `builder` en la VPS 89). En WordPress, dispara el mecanismo de redeploy de Coolify.
+> En stacks Rust, `redeploy` usa el mismo flujo protegido que `deploy-service` (build + swap sin stop/start) y compila según `buildMode` (en Rust, `builder` en el taller). En WordPress, dispara el mecanismo de redeploy de Coolify.
 
 ---
 
@@ -1479,7 +1479,7 @@ gui/
 templates/             # Templates Docker Compose YAML
 config/                # settings.json (no versionado, en .gitignore)
 scripts/               # Scripts auxiliares: cargo/, servidor/, wp/ y quality/
-  build-windows.mjs    # build cruzado del .exe en la 89 (node scripts/build-windows.mjs)
+  build-windows.mjs    # build cruzado del .exe en el taller (node scripts/build-windows.mjs)
   dev-web.mjs          # launcher de desarrollo de la GUI web
 ```
 
