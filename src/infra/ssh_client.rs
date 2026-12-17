@@ -350,8 +350,6 @@ impl SshClient {
         })
     }
 
-    /// Verifica si la conexion SSH esta activa.
-
     async fn check_build_log(
         &mut self,
         log_file: &str,

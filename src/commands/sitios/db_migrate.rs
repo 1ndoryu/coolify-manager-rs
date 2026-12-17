@@ -175,10 +175,18 @@ async fn aplicar_pendientes(
             .and_then(|s| s.strip_suffix(".up.sql"))
             .unwrap_or("unknown");
 
+        let registro = RegistroMigracion {
+            pg_container,
+            db_user,
+            db_name,
+            version: version.as_str(),
+            description,
+            dry_run,
+        };
         match apply_single_file(ssh, pg_container, db_user, db_name, path, dry_run).await {
             Ok(()) => {
                 applied_count += 1;
-                registrar_migracion_si_aplica(ssh, pg_container, db_user, db_name, version, description, path, dry_run).await?;
+                registrar_migracion_si_aplica(ssh, &registro, path).await?;
             }
             Err(e) => {
                 eprintln!("  ❌ {} — {}: {}", version, description, e);
@@ -273,26 +281,37 @@ fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
 }
 
+struct RegistroMigracion<'a> {
+    pg_container: &'a str,
+    db_user: &'a str,
+    db_name: &'a str,
+    version: &'a str,
+    description: &'a str,
+    dry_run: bool,
+}
+
 async fn registrar_migracion_si_aplica(
     ssh: &SshClient,
-    pg_container: &str,
-    db_user: &str,
-    db_name: &str,
-    version: &str,
-    description: &str,
+    registro: &RegistroMigracion<'_>,
     path: &std::path::Path,
-    dry_run: bool,
 ) -> std::result::Result<(), CoolifyError> {
-    if dry_run {
+    if registro.dry_run {
         return Ok(());
     }
     let checksum = compute_checksum(path)?;
     let register_sql = format!(
         "INSERT INTO _sqlx_migrations (version, description, installed_on, success, checksum, execution_time) VALUES ({}, '{}', NOW(), true, decode('{}', 'hex'), 0) ON CONFLICT (version) DO NOTHING;",
-        version,
-        description.replace('\'', "''"),
+        registro.version,
+        registro.description.replace('\'', "''"),
         checksum
     );
-    let _ = pg_utils::run_pg_query(ssh, pg_container, db_user, db_name, &register_sql).await;
+    let _ = pg_utils::run_pg_query(
+        ssh,
+        registro.pg_container,
+        registro.db_user,
+        registro.db_name,
+        &register_sql,
+    )
+    .await;
     Ok(())
 }
