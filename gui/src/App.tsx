@@ -5,11 +5,11 @@
  */
 
 import { BarraLateral } from "./componentes/BarraLateral";
-import { VistaAjustes } from "./componentes/VistaAjustes";
-import { VistaBackups } from "./componentes/VistaBackups";
-import { VistaDashboard } from "./componentes/VistaDashboard";
-import { VistaPortal } from "./componentes/VistaPortal";
-import { VistaSitios } from "./componentes/VistaSitios";
+import { VistaAjustes } from "./componentes/vistas/VistaAjustes";
+import { VistaBackups } from "./componentes/vistas/VistaBackups";
+import { VistaDashboard } from "./componentes/vistas/VistaDashboard";
+import { VistaPortal } from "./componentes/vistas/VistaPortal";
+import { VistaSitios } from "./componentes/vistas/VistaSitios";
 import { Button } from "./componentes/ui/Button";
 import { Modal } from "./componentes/ui/Modal";
 import { useAuth } from "./hooks/useAuth";
@@ -17,9 +17,9 @@ import { useState } from "react";
 import { useGlobalTargets } from "./hooks/useGlobalTargets";
 import "./estilos/layout.css";
 import "./estilos/componentes.css";
+import "./estilos/componentes-paneles.css";
 import "./estilos/login.css";
-
-export type VistaPrincipal = "dashboard" | "sitios" | "backups" | "ajustes";
+import type { VistaPrincipal } from "./tipos";
 
 export function App() {
     const auth = useAuth();

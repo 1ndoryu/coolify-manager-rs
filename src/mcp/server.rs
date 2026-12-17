@@ -15,7 +15,7 @@ const MCP_VERSION: &str = "2024-11-05";
 
 #[derive(Debug, Deserialize)]
 struct JsonRpcRequest {
-    #[allow(dead_code)]
+    #[allow(dead_code)] // Campo requerido por JSON-RPC; lo lee serde al deserializar.
     jsonrpc: String,
     id: Option<Value>,
     method: String,
@@ -86,19 +86,19 @@ pub async fn run(config_path: &Path) -> std::result::Result<(), CoolifyError> {
             continue;
         }
 
-        let request: JsonRpcRequest = match serde_json::from_str(line) {
-            Ok(r) => r,
-            Err(e) => {
-                let err_response = JsonRpcResponse::error(
-                    Value::Null,
-                    -32700,
-                    format!("Error parseando JSON: {e}"),
-                );
-                if !send_response(&stdout, &err_response) {
-                    break;
-                }
-                continue;
+        let parseado: std::result::Result<JsonRpcRequest, serde_json::Error> =
+            serde_json::from_str(line);
+        let Ok(request) = parseado else {
+            let detalle = parseado.err().map(|e| e.to_string()).unwrap_or_default();
+            let err_response = JsonRpcResponse::error(
+                Value::Null,
+                -32700,
+                format!("Error parseando JSON: {detalle}"),
+            );
+            if !send_response(&stdout, &err_response) {
+                break;
             }
+            continue;
         };
 
         let id = request.id.clone().unwrap_or(Value::Null);

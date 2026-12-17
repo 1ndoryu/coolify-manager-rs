@@ -100,54 +100,24 @@ async fn switch_contabo(
             data: objetivo.target_ip.clone(),
         };
 
-        match matches.first() {
-            Some(existing_record)
-                if existing_record.data == objetivo.target_ip
-                    && existing_record.ttl == record.ttl =>
-            {
-                actions.push(DnsSwitchAction {
-                    record_name: printable_record_name(&record_name),
-                    record_type: record.record_type.to_string(),
-                    action: "unchanged".to_string(),
-                    value: objetivo.target_ip.clone(),
-                });
+        let Some(existing_record) = matches.first() else {
+            actions.push(accion_switch(&record_name, &record.record_type.to_string(), accion_dry_run(objetivo.dry_run, false), &objetivo.target_ip));
+            if !objetivo.dry_run {
+                client
+                    .create_dns_zone_record(&objetivo.zone, &payload)
+                    .await?;
             }
-            Some(existing_record) => {
-                actions.push(DnsSwitchAction {
-                    record_name: printable_record_name(&record_name),
-                    record_type: record.record_type.to_string(),
-                    action: if objetivo.dry_run {
-                        "would-update"
-                    } else {
-                        "updated"
-                    }
-                    .to_string(),
-                    value: objetivo.target_ip.clone(),
-                });
-                if !objetivo.dry_run {
-                    client
-                        .update_dns_zone_record(&objetivo.zone, existing_record.id, &payload)
-                        .await?;
-                }
-            }
-            None => {
-                actions.push(DnsSwitchAction {
-                    record_name: printable_record_name(&record_name),
-                    record_type: record.record_type.to_string(),
-                    action: if objetivo.dry_run {
-                        "would-create"
-                    } else {
-                        "created"
-                    }
-                    .to_string(),
-                    value: objetivo.target_ip.clone(),
-                });
-                if !objetivo.dry_run {
-                    client
-                        .create_dns_zone_record(&objetivo.zone, &payload)
-                        .await?;
-                }
-            }
+            continue;
+        };
+        if existing_record.data == objetivo.target_ip && existing_record.ttl == record.ttl {
+            actions.push(accion_switch(&record_name, &record.record_type.to_string(), "unchanged", &objetivo.target_ip));
+            continue;
+        }
+        actions.push(accion_switch(&record_name, &record.record_type.to_string(), accion_dry_run(objetivo.dry_run, true), &objetivo.target_ip));
+        if !objetivo.dry_run {
+            client
+                .update_dns_zone_record(&objetivo.zone, existing_record.id, &payload)
+                .await?;
         }
     }
 
@@ -205,53 +175,25 @@ async fn switch_cloudflare(
             proxied: cf_config.proxy_default && record.record_type.to_string() == "A",
         };
 
-        match matches.first() {
-            Some(existing_record)
-                if existing_record.content == objetivo.target_ip
-                    && existing_record.ttl == record.ttl
-                    && existing_record.proxied == payload.proxied =>
-            {
-                actions.push(DnsSwitchAction {
-                    record_name: printable_record_name(&record_name),
-                    record_type: record.record_type.to_string(),
-                    action: "unchanged".to_string(),
-                    value: objetivo.target_ip.clone(),
-                });
+        let Some(existing_record) = matches.first() else {
+            actions.push(accion_switch(&record_name, &record.record_type.to_string(), accion_dry_run(objetivo.dry_run, false), &objetivo.target_ip));
+            if !objetivo.dry_run {
+                client.create_dns_record(&zone.id, &payload).await?;
             }
-            Some(existing_record) => {
-                actions.push(DnsSwitchAction {
-                    record_name: printable_record_name(&record_name),
-                    record_type: record.record_type.to_string(),
-                    action: if objetivo.dry_run {
-                        "would-update"
-                    } else {
-                        "updated"
-                    }
-                    .to_string(),
-                    value: objetivo.target_ip.clone(),
-                });
-                if !objetivo.dry_run {
-                    client
-                        .update_dns_record(&zone.id, &existing_record.id, &payload)
-                        .await?;
-                }
-            }
-            None => {
-                actions.push(DnsSwitchAction {
-                    record_name: printable_record_name(&record_name),
-                    record_type: record.record_type.to_string(),
-                    action: if objetivo.dry_run {
-                        "would-create"
-                    } else {
-                        "created"
-                    }
-                    .to_string(),
-                    value: objetivo.target_ip.clone(),
-                });
-                if !objetivo.dry_run {
-                    client.create_dns_record(&zone.id, &payload).await?;
-                }
-            }
+            continue;
+        };
+        if existing_record.content == objetivo.target_ip
+            && existing_record.ttl == record.ttl
+            && existing_record.proxied == payload.proxied
+        {
+            actions.push(accion_switch(&record_name, &record.record_type.to_string(), "unchanged", &objetivo.target_ip));
+            continue;
+        }
+        actions.push(accion_switch(&record_name, &record.record_type.to_string(), accion_dry_run(objetivo.dry_run, true), &objetivo.target_ip));
+        if !objetivo.dry_run {
+            client
+                .update_dns_record(&zone.id, &existing_record.id, &payload)
+                .await?;
         }
     }
 
@@ -262,4 +204,23 @@ async fn switch_cloudflare(
         dry_run: objetivo.dry_run,
         actions,
     })
+}
+
+fn accion_switch(record_name: &str, record_type: &str, action: &str, value: &str) -> DnsSwitchAction {
+    DnsSwitchAction {
+        record_name: printable_record_name(record_name),
+        record_type: record_type.to_string(),
+        action: action.to_string(),
+        value: value.to_string(),
+    }
+}
+
+fn accion_dry_run(dry_run: bool, actualizada: bool) -> &'static str {
+    if dry_run {
+        if actualizada { "would-update" } else { "would-create" }
+    } else if actualizada {
+        "updated"
+    } else {
+        "created"
+    }
 }

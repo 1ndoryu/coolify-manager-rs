@@ -52,7 +52,7 @@
     --vpsColorConsolaFondo: rgba(25, 25, 24, 0.9);
     --vpsColorBarraConsola: rgba(255, 255, 255, 0.04);
     --vpsColorConsolaPunto: rgba(255, 254, 242, 0.25);
-    --vpsColorBarraProgreso: rgba(25, 25, 24, 0.12);
+    --vpsColorBarraProgreso: var(--vpsColorTexto12);
     --vpsRadioTarjeta: 14px;
     min-height: 100vh;
     background: var(--vpsColorFondo);

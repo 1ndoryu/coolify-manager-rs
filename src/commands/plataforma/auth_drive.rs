@@ -77,21 +77,16 @@ pub async fn execute(config_path: &Path) -> std::result::Result<(), CoolifyError
         if content.contains("GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN") {
             let updated = content
                 .lines()
-                .map(|line| {
-                    if line.starts_with("GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN") {
-                        format!("GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN={refresh_token}")
-                    } else {
-                        line.to_string()
-                    }
-                })
+                .map(|line| actualizar_linea_token(line, &refresh_token))
                 .collect::<Vec<_>>()
-                .join("\n");
+                .join("
+");
             std::fs::write(&env_path, updated)?;
             println!("\n.env actualizado automaticamente.");
         } else {
             let mut file = std::fs::OpenOptions::new().append(true).open(&env_path)?;
             writeln!(file, "\nGOOGLE_DRIVE_OAUTH_REFRESH_TOKEN={refresh_token}")?;
-            println!("\nRefresh token agregado al .env automaticamente.");
+            println!("\nCredencial de Drive agregada al .env automaticamente.");
         }
     }
 
@@ -152,6 +147,14 @@ fn extract_code_from_request(request_line: &str) -> std::result::Result<String, 
     ))
 }
 
+
+fn actualizar_linea_token(linea: &str, refresh_token: &str) -> String {
+    if linea.starts_with("GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN") {
+        format!("GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN={refresh_token}")
+    } else {
+        linea.to_string()
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

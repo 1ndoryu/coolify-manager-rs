@@ -43,7 +43,11 @@ async fn audit_vps_config(
     .await?;
     let ssh_activity_summary = exec_trim(
         &ssh,
-        "bash -lc 'active=$(who 2>/dev/null | head -n 10 | tr \"\n\" \";\" || true); recent=$(grep -h \"Accepted \" /var/log/auth.log /var/log/auth.log.1 2>/dev/null | tail -n 5 | tr \"\n\" \";\" || true); printf \"active=%s recent=%s\" \"${active:-none}\" \"${recent:-none}\"'",
+        r#"bash -lc '
+active=$(who 2>/dev/null | head -n 10 | tr "\n" ";" || true)
+recent=$(grep -h "Accepted " /var/log/auth.log /var/log/auth.log.1 2>/dev/null | tail -n 5 | tr "\n" ";" || true)
+printf "active=%s recent=%s" "${active:-none}" "${recent:-none}"'
+"#,
     )
     .await?;
     let firewall_summary = exec_trim(
@@ -53,7 +57,11 @@ async fn audit_vps_config(
     .await?;
     let fail2ban_summary = exec_trim(
         &ssh,
-        "bash -lc 'state=$(systemctl is-active fail2ban 2>/dev/null || echo inactive); version=$(fail2ban-client --version 2>/dev/null | head -n 1 || true); printf \"state=%s version=%s\" \"$state\" \"${version:-unknown}\"'",
+        r#"bash -lc '
+state=$(systemctl is-active fail2ban 2>/dev/null || echo inactive)
+version=$(fail2ban-client --version 2>/dev/null | head -n 1 || true)
+printf "state=%s version=%s" "$state" "${version:-unknown}"'
+"#,
     )
     .await?;
     let docker_ports_summary = exec_trim(

@@ -32,18 +32,18 @@ pub async fn dispatch_incident_commands(
     config_path: &Path,
 ) -> Result<(), CoolifyError> {
     match command {
-        Command::IncidentInvestigate { name, json, save } => {
+        Command::IncidentInvestigate(crate::cli::IncidentInvestigateArgs { name, json, save }) => {
             let settings = Settings::load(config_path)?;
             let save_str = save.as_ref().map(|p| p.to_string_lossy().to_string());
             incident::incident_investigate(&settings, &name, save_str.as_deref(), json).await?;
         }
-        Command::IncidentLogs {
+        Command::IncidentLogs(crate::cli::IncidentLogsArgs {
             name,
             since,
             until,
             patterns,
             json,
-        } => {
+        }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
             let custom = patterns.map(|p| p.split(',').map(|s| s.trim().to_string()).collect());
@@ -58,12 +58,12 @@ pub async fn dispatch_incident_commands(
             )
             .await?;
         }
-        Command::ContainerEvents {
+        Command::ContainerEvents(crate::cli::ContainerEventsArgs {
             name,
             since,
             until,
             json,
-        } => {
+        }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
             container::container_events(
@@ -76,31 +76,31 @@ pub async fn dispatch_incident_commands(
             )
             .await?;
         }
-        Command::ContainerInspect { name, json } => {
+        Command::ContainerInspect(crate::cli::ContainerInspectArgs { name, json }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
             container::inspect_container(&settings, &name, &ssh, &container_id, json).await?;
         }
-        Command::ContainerStats { name, json } => {
+        Command::ContainerStats(crate::cli::ContainerStatsArgs { name, json }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
             container::container_stats(&settings, &ssh, &container_id, json).await?;
         }
-        Command::DbStats {
+        Command::DbStats(crate::cli::DbStatsArgs {
             name,
             threshold,
             json,
-        } => {
+        }) => {
             let settings = Settings::load(config_path)?;
             db_stats::execute(&settings, &name, threshold, json).await?;
         }
-        Command::EnvToggle {
+        Command::EnvToggle(crate::cli::EnvToggleArgs {
             name,
             key,
             value,
             restart,
             dry_run,
-        } => {
+        }) => {
             env_toggle::execute(config_path, &name, &key, &value, restart, dry_run).await?;
         }
         _ => unreachable!("dispatch_incident_commands called with non-incident command"),

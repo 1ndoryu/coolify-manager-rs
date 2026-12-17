@@ -144,6 +144,7 @@ async function ejecutarApiLocal<T>(comando: ComandoGui, args: Record<string, unk
         method: "POST",
         headers,
         body: JSON.stringify({ command: comando, args }),
+        signal: AbortSignal.timeout(15_000),
     });
 
     if (!respuesta.ok) {

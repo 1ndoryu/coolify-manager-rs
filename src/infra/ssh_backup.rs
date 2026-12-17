@@ -25,6 +25,18 @@ pub struct SshBackupClient {
     direct_transfer_key: Option<String>,
 }
 
+fn verificar_tamano_vps2(salida: &str, vps1_size: u64) -> std::result::Result<(), CoolifyError> {
+    let Ok(vps2_size) = salida.trim().parse::<u64>() else {
+        return Ok(());
+    };
+    if vps2_size != vps1_size {
+        return Err(CoolifyError::Validation(format!(
+            "Verificacion de tamano fallo VPS1→VPS2: vps1={vps1_size} vps2={vps2_size}"
+        )));
+    }
+    Ok(())
+}
+
 impl SshBackupClient {
     pub async fn new(config: &SshRemoteBackupConfig) -> std::result::Result<Self, CoolifyError> {
         let mut ssh = SshClient::new(
@@ -117,16 +129,13 @@ impl SshBackupClient {
             .ssh
             .execute(&format!("stat -c%s '{remote_path}'"))
             .await?;
-        if result.success() {
-            if let Ok(remote_size) = result.stdout.trim().parse::<u64>() {
-                if remote_size != local_size {
-                    /* Limpiar archivo corrupto */
-                    let _ = self.ssh.execute(&format!("rm -f '{remote_path}'")).await;
-                    return Err(CoolifyError::Validation(format!(
-                        "Verificacion de tamano fallo: local={local_size} remote={remote_size}"
-                    )));
-                }
-            }
+        let remote_size = result.stdout.trim().parse::<u64>().ok();
+        if result.success() && remote_size.is_some() && remote_size != Some(local_size) {
+            let _ = self.ssh.execute(&format!("rm -f '{remote_path}'")).await;
+            return Err(CoolifyError::Validation(format!(
+                "Verificacion de tamano fallo: local={local_size} remote={}",
+                remote_size.unwrap_or(0)
+            )));
         }
 
         tracing::info!(
@@ -216,13 +225,7 @@ impl SshBackupClient {
         );
         let verify_result = vps1_ssh.execute(&verify_cmd).await?;
         if verify_result.success() {
-            if let Ok(vps2_size) = verify_result.stdout.trim().parse::<u64>() {
-                if vps2_size != vps1_size {
-                    return Err(CoolifyError::Validation(format!(
-                        "Verificacion de tamano fallo VPS1→VPS2: vps1={vps1_size} vps2={vps2_size}"
-                    )));
-                }
-            }
+            verificar_tamano_vps2(&verify_result.stdout, vps1_size)?;
         }
 
         tracing::info!(

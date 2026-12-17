@@ -115,18 +115,12 @@ pub async fn check_and_alert_all_sites(
         }
 
         match health_manager::run_site_health_check(settings, site, &ssh).await {
-            Ok(report) => {
-                if !report.healthy() {
-                    println!("ALERTA: {} esta caido — enviando notificacion", site.nombre);
-                    if let Err(e) = alert_site_down(settings, &report).await {
-                        tracing::error!("No se pudo enviar alerta para {}: {e}", site.nombre);
-                    }
-                    unhealthy_reports.push(report);
-                }
+            Ok(report) if !report.healthy() => {
+                alertar_sitio_caido(settings, &site.nombre, &report).await;
+                unhealthy_reports.push(report);
             }
-            Err(e) => {
-                tracing::error!("Error verificando {}: {e}", site.nombre);
-            }
+            Ok(_) => {}
+            Err(e) => tracing::error!("Error verificando {}: {e}", site.nombre),
         }
     }
 
@@ -163,4 +157,15 @@ pub async fn check_and_alert_all_sites(
     }
 
     Ok(unhealthy_reports)
+}
+
+async fn alertar_sitio_caido(
+    settings: &Settings,
+    site_name: &str,
+    report: &crate::services::health_manager::HealthReport,
+) {
+    println!("ALERTA: {site_name} esta caido — enviando notificacion");
+    if let Err(e) = alert_site_down(settings, report).await {
+        tracing::error!("No se pudo enviar alerta para {site_name}: {e}");
+    }
 }

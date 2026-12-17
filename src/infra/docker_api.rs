@@ -143,23 +143,8 @@ impl DockerApiClient {
 
         while let Some(chunk) = stream.next().await {
             match chunk {
-                Ok(log) => match log {
-                    bollard::container::LogOutput::StdOut { message } => {
-                        stdout_buf.push_str(&String::from_utf8_lossy(&message));
-                    }
-                    bollard::container::LogOutput::StdErr { message } => {
-                        stderr_buf.push_str(&String::from_utf8_lossy(&message));
-                    }
-                    bollard::container::LogOutput::Console { message } => {
-                        stdout_buf.push_str(&String::from_utf8_lossy(&message));
-                    }
-                    _ => {}
-                },
-                Err(e) => {
-                    return Err(CoolifyError::DockerApi(format!(
-                        "leyendo logs de {container}: {e}"
-                    )));
-                }
+                Ok(log) => acumular_log(log, &mut stdout_buf, &mut stderr_buf),
+                Err(e) => return Err(CoolifyError::DockerApi(format!("leyendo logs de {container}: {e}"))),
             }
         }
 
@@ -214,4 +199,19 @@ pub struct ContainerSummary {
 pub struct LogOutput {
     pub stdout: String,
     pub stderr: String,
+}
+
+fn acumular_log(log: bollard::container::LogOutput, stdout_buf: &mut String, stderr_buf: &mut String) {
+    match log {
+        bollard::container::LogOutput::StdOut { message } => {
+            stdout_buf.push_str(&String::from_utf8_lossy(&message));
+        }
+        bollard::container::LogOutput::StdErr { message } => {
+            stderr_buf.push_str(&String::from_utf8_lossy(&message));
+        }
+        bollard::container::LogOutput::Console { message } => {
+            stdout_buf.push_str(&String::from_utf8_lossy(&message));
+        }
+        _ => {}
+    }
 }

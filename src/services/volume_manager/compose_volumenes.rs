@@ -40,19 +40,13 @@ pub(super) fn ensure_service_volume_entry(
             .unwrap_or(volumes_indent + 4);
         for line in lines.iter_mut().take(volumes_end).skip(volumes_idx + 1) {
             if parse_compose_volume_entry(line).as_deref() == Some(volume_entry) {
-                return Ok(ComposeVolumeSync {
-                    content: compose.to_string(),
-                    changed: false,
-                });
+                return Ok(volumen_sin_cambios(compose));
             }
             if desired_target.as_deref().is_some_and(|target| {
                 compose_volume_target_from_line(line).as_deref() == Some(target)
             }) {
                 *line = format!("{}- '{}'", " ".repeat(entry_indent), volume_entry);
-                return Ok(ComposeVolumeSync {
-                    content: rebuild_compose_text(&lines, had_trailing_newline),
-                    changed: true,
-                });
+                return Ok(volumen_actualizado(&lines, had_trailing_newline));
             }
         }
         lines.insert(
@@ -71,8 +65,16 @@ pub(super) fn ensure_service_volume_entry(
         );
     }
 
-    Ok(ComposeVolumeSync {
-        content: rebuild_compose_text(&lines, had_trailing_newline),
+    Ok(volumen_actualizado(&lines, had_trailing_newline))
+}
+
+fn volumen_sin_cambios(compose: &str) -> ComposeVolumeSync {
+    ComposeVolumeSync { content: compose.to_string(), changed: false }
+}
+
+fn volumen_actualizado(lines: &[String], had_trailing_newline: bool) -> ComposeVolumeSync {
+    ComposeVolumeSync {
+        content: rebuild_compose_text(lines, had_trailing_newline),
         changed: true,
-    })
+    }
 }

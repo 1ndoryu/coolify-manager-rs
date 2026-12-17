@@ -12,6 +12,22 @@ use crate::error::CoolifyError;
  * y la app corra migraciones sobre ella, perdiendo todos los datos.
  *
  * Retorna Ok(()) si las credenciales son estables, Err si cambian. */
+
+fn avisar_database_url_incoherente(
+    desired_compose: &str,
+    des_user: &str,
+    des_db: &str,
+    site_name: &str,
+) {
+    let Some((url_user, url_db)) = extract_database_url_from_compose(desired_compose) else { return; };
+    if url_user != des_user || url_db != des_db {
+        tracing::warn!(
+            "E19: DATABASE_URL user/db ({}/{}) no coincide con POSTGRES_USER/DB ({}/{}) en compose de '{}'",
+            url_user, url_db, des_user, des_db, site_name
+        );
+    }
+}
+
 pub(crate) fn validate_postgres_creds_stable(
     current_compose: &str,
     desired_compose: &str,
@@ -35,14 +51,7 @@ pub(crate) fn validate_postgres_creds_stable(
                 )));
             }
             /* También verificar coherencia interna: POSTGRES_USER/DB vs DATABASE_URL */
-            if let Some((url_user, url_db)) = extract_database_url_from_compose(desired_compose) {
-                if url_user != des_user || url_db != des_db {
-                    tracing::warn!(
-                        "E19: DATABASE_URL user/db ({}/{}) no coincide con POSTGRES_USER/DB ({}/{}) en compose de '{}'",
-                        url_user, url_db, des_user, des_db, site_name
-                    );
-                }
-            }
+            avisar_database_url_incoherente(desired_compose, &des_user, &des_db, site_name);
         }
         (None, Some((des_user, des_db))) => {
             /* Compose actual no tiene POSTGRES_USER/DB explícitos (podría venir de template)

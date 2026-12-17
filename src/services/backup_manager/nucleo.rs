@@ -442,12 +442,10 @@ async fn restore_materialized_backup(
                 .await?;
             }
             "files" => {
-                let target_path = artifact.original_path.as_deref().ok_or_else(|| {
-                    CoolifyError::Validation(format!(
-                        "Artifacto '{}' sin original_path",
-                        artifact.relative_path
-                    ))
-                })?;
+                let target_path = artifact.original_path.as_deref().ok_or_else(|| CoolifyError::Validation(format!(
+                    "Artifacto '{}' sin original_path",
+                    artifact.relative_path
+                )))?;
                 restore_archive_to_container(ssh, &app_container, &local_path, target_path).await?;
             }
             other => {

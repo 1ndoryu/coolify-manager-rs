@@ -5,8 +5,8 @@
  */
 
 import { useState } from "react";
-import { Button } from "./ui/Button";
-import "../estilos/login.css";
+import { Button } from "../ui/Button";
+import "../../estilos/login.css";
 
 interface VistaLoginProps {
     onLogin: (email: string, password: string) => Promise<boolean>;

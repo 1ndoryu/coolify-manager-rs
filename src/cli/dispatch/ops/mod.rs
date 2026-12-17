@@ -21,60 +21,60 @@ pub(super) async fn dispatch_ops_commands(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        command @ (Command::Redeploy { .. }
-        | Command::FixDbAuth { .. }
-        | Command::DeployWebsocket { .. }
-        | Command::RunScript { .. }
-        | Command::Smtp { .. }
-        | Command::Migrate { .. }
-        | Command::SwitchDns { .. }
-        | Command::SetupSiteDns { .. }
-        | Command::DeleteDns { .. }
-        | Command::Audit { .. }
-        | Command::AuditControlPlane { .. }
-        | Command::AuditSecurity { .. }
-        | Command::AuditRedisLatency { .. }
-        | Command::CoolifyControlPlane { .. }
-        | Command::InstallCoolify { .. }
-        | Command::BootstrapTargetLight { .. }
-        | Command::ProvisionStatic { .. }
-        | Command::InventoryLight { .. }
-        | Command::LightBackup { .. }
-        | Command::LightRestore { .. }
-        | Command::LightSite { .. }
-        | Command::UninstallCoolify { .. }
-        | Command::PurgeDockerHost { .. }) => {
+        command @ (Command::Redeploy(crate::cli::RedeployArgs { .. })
+        | Command::FixDbAuth(crate::cli::FixDbAuthArgs { .. })
+        | Command::DeployWebsocket(crate::cli::DeployWebsocketArgs { .. })
+        | Command::RunScript(crate::cli::RunScriptArgs { .. })
+        | Command::Smtp(crate::cli::SmtpArgs { .. })
+        | Command::Migrate(crate::cli::MigrateArgs { .. })
+        | Command::SwitchDns(crate::cli::SwitchDnsArgs { .. })
+        | Command::SetupSiteDns(crate::cli::SetupSiteDnsArgs { .. })
+        | Command::DeleteDns(crate::cli::DeleteDnsArgs { .. })
+        | Command::Audit(crate::cli::AuditArgs { .. })
+        | Command::AuditControlPlane(crate::cli::AuditControlPlaneArgs { .. })
+        | Command::AuditSecurity(crate::cli::AuditSecurityArgs { .. })
+        | Command::AuditRedisLatency(crate::cli::AuditRedisLatencyArgs { .. })
+        | Command::CoolifyControlPlane(crate::cli::CoolifyControlPlaneArgs { .. })
+        | Command::InstallCoolify(crate::cli::InstallCoolifyArgs { .. })
+        | Command::BootstrapTargetLight(crate::cli::BootstrapTargetLightArgs { .. })
+        | Command::ProvisionStatic(crate::cli::ProvisionStaticArgs { .. })
+        | Command::InventoryLight(crate::cli::InventoryLightArgs { .. })
+        | Command::LightBackup(crate::cli::LightBackupArgs { .. })
+        | Command::LightRestore(crate::cli::LightRestoreArgs { .. })
+        | Command::LightSite(crate::cli::LightSiteArgs { .. })
+        | Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs { .. })
+        | Command::PurgeDockerHost(crate::cli::PurgeDockerHostArgs { .. })) => {
             plataforma::dispatch_platform_ops(command, config_path).await
         }
-        command @ (Command::HardenSsh { .. }
-        | Command::EnforceHostSecurity { .. }
-        | Command::Tailscale { .. }) => {
+        command @ (Command::HardenSsh(crate::cli::HardenSshArgs { .. })
+        | Command::EnforceHostSecurity(crate::cli::EnforceHostSecurityArgs { .. })
+        | Command::Tailscale(crate::cli::TailscaleArgs { .. })) => {
             seguridad::dispatch_security_ops(command, config_path).await
         }
-        command @ (Command::OptimizeHost { .. }
-        | Command::MaintainHost { .. }
-        | Command::CheckMaintenanceWindow { .. }
-        | Command::ScheduleMaintenance { .. }) => {
+        command @ (Command::OptimizeHost(crate::cli::OptimizeHostArgs { .. })
+        | Command::MaintainHost(crate::cli::MaintainHostArgs { .. })
+        | Command::CheckMaintenanceWindow(crate::cli::CheckMaintenanceWindowArgs { .. })
+        | Command::ScheduleMaintenance(crate::cli::ScheduleMaintenanceArgs { .. })) => {
             host::dispatch_host_ops(command, config_path).await
         }
-        Command::InstallBackups {
+        Command::InstallBackups(crate::cli::InstallBackupsArgs {
             target,
             dry_run,
             uninstall,
-        } => {
+        }) => {
             commands::install_backups::execute(config_path, target.as_deref(), dry_run, uninstall)
                 .await
         }
-        Command::HostExec { command, target } => {
+        Command::HostExec(crate::cli::HostExecArgs { command, target }) => {
             commands::host_exec::execute(config_path, &command, target.as_deref()).await
         }
         /* [119A-4 F2] registry-login: auth Docker VPS contra registry privado */
-        Command::RegistryLogin {
+        Command::RegistryLogin(crate::cli::RegistryLoginArgs {
             host,
             user,
             target,
             dry_run,
-        } => {
+        }) => {
             let settings = coolify_manager::config::Settings::load(config_path)?;
             let args = commands::registry_login::RegistryLoginArgs {
                 host,
@@ -84,11 +84,11 @@ pub(super) async fn dispatch_ops_commands(
             };
             commands::registry_login::run(&settings, &args).await
         }
-        command @ (Command::RunSql { .. }
-        | Command::DbCheck { .. }
-        | Command::DbMigrate { .. }
-        | Command::DbCompare { .. }
-        | Command::RestoreClient { .. }) => dispatch_db_ops(command, config_path).await,
+        command @ (Command::RunSql(crate::cli::RunSqlArgs { .. })
+        | Command::DbCheck(crate::cli::DbCheckArgs { .. })
+        | Command::DbMigrate(crate::cli::DbMigrateArgs { .. })
+        | Command::DbCompare(crate::cli::DbCompareArgs { .. })
+        | Command::RestoreClient(crate::cli::RestoreClientArgs { .. })) => dispatch_db_ops(command, config_path).await,
         _ => unreachable!("grupo ops invalido"),
     }
 }
@@ -99,12 +99,12 @@ async fn dispatch_db_ops(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::RunSql {
+        Command::RunSql(crate::cli::RunSqlArgs {
             name,
             query,
             file,
             dry_run,
-        } => {
+        }) => {
             commands::run_sql::execute(
                 config_path,
                 &name,
@@ -114,16 +114,16 @@ async fn dispatch_db_ops(
             )
             .await
         }
-        Command::DbCheck {
+        Command::DbCheck(crate::cli::DbCheckArgs {
             name,
             expected_tables,
-        } => commands::db_check::execute(config_path, &name, expected_tables.as_deref()).await,
-        Command::DbMigrate {
+        }) => commands::db_check::execute(config_path, &name, expected_tables.as_deref()).await,
+        Command::DbMigrate(crate::cli::DbMigrateArgs {
             name,
             migrations_dir,
             file,
             dry_run,
-        } => {
+        }) => {
             commands::db_migrate::execute(
                 config_path,
                 &name,
@@ -133,7 +133,7 @@ async fn dispatch_db_ops(
             )
             .await
         }
-        Command::DbCompare {
+        Command::DbCompare(crate::cli::DbCompareArgs {
             name,
             dump,
             against,
@@ -143,7 +143,7 @@ async fn dispatch_db_ops(
             json,
             no_tmp_container,
             extract_limit,
-        } => {
+        }) => {
             commands::db_compare::run(
                 config_path,
                 coolify_manager::services::compare_manager::CompareOptions {
@@ -160,13 +160,13 @@ async fn dispatch_db_ops(
             )
             .await
         }
-        Command::RestoreClient {
+        Command::RestoreClient(crate::cli::RestoreClientArgs {
             name,
             admin_email,
             admin_password,
             stripe_sub_id,
             dry_run,
-        } => {
+        }) => {
             commands::restore_client::execute(
                 config_path,
                 &name,

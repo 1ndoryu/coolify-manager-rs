@@ -2,7 +2,7 @@
 
 use super::tipos::ContainerStat;
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // Recibe los resúmenes ya calculados por el auditor.
 pub(super) fn build_recommendations(
     stats: &[ContainerStat],
     load_average: &str,

@@ -35,7 +35,9 @@ pub(crate) mod env_building;
 mod fases_inicio;
 mod fases_nucleo;
 mod host_preflight;
+#[path = "postgres/postgres_auth.rs"]
 mod postgres_auth;
+#[path = "postgres/postgres_inspect.rs"]
 mod postgres_inspect;
 mod rollback;
 pub(crate) mod rust_autoheal;
@@ -68,6 +70,11 @@ use contexto::CtxDeploy;
  * + tag. Sin laptop aplicable devuelve (None, None) y el llamante usa el
  * site original. Extraído de execute() (funcion-larga-rs); sin cambios de
  * comportamiento (mismo orden: aviso, build, poda best-effort al fallar). */
+async fn podar_y_devolver(e: crate::error::CoolifyError) -> crate::error::CoolifyError {
+    super::build_laptop::podar_colgadas("docker").await;
+    e
+}
+
 async fn resolver_override_laptop(
     image: Option<&str>,
     skip_build: bool,
@@ -81,23 +88,19 @@ async fn resolver_override_laptop(
                 "[2/6] build_mode={}: compilando fuera del target (sin build en VPS)...",
                 site.build_mode
             );
-            let tag = match super::build_laptop::execute(&super::build_laptop::ParamsBuildLaptop {
+            let params = super::build_laptop::ParamsBuildLaptop {
                 config_path,
                 site_name,
                 tag: None,
                 keep_tarball: false,
                 sin_envio: false,
                 docker_bin: "docker",
-            })
-            .await
-            {
+            };
+            let tag = match super::build_laptop::execute(&params).await {
                 Ok(tag) => tag,
                 /* [01AA-3/F2c] El build falló: poda best-effort de colgadas
                  * (nunca tags) antes de devolver el error original. */
-                Err(e) => {
-                    super::build_laptop::podar_colgadas("docker").await;
-                    return Err(e);
-                }
+                Err(e) => return Err(podar_y_devolver(e).await),
             };
             return Ok((
                 Some(SiteConfig {
@@ -197,11 +200,10 @@ async fn cola_kamples_imagen(
                 saludable = true;
                 break;
             }
-            Ok(report) => {
-                for detail in &report.details {
-                    println!("  - {detail}");
-                }
-            }
+            Ok(report) => report
+                .details
+                .iter()
+                .for_each(|detail| println!("  - {detail}")),
             Err(e) => println!("  - health intento {intento}/3: {e}"),
         }
         if intento < 3 {

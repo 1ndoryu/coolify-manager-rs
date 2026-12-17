@@ -148,13 +148,14 @@ impl SshClient {
                 seconds: CHANNEL_TIMEOUT_SECS,
             })?;
 
-            match msg {
-                Some(ChannelMsg::ExitStatus { exit_status }) => {
-                    exit_code = exit_status as i32;
-                    break; /* [FIX] cat no produce stdout — salir inmediatamente al recibir ExitStatus */
-                }
+            let fin = match msg {
+                Some(ChannelMsg::ExitStatus { exit_status }) => Some(exit_status as i32),
                 None => break,
-                _ => {}
+                _ => None,
+            };
+            if let Some(code) = fin {
+                exit_code = code;
+                break; /* [FIX] cat no produce stdout — salir al recibir ExitStatus */
             }
         }
 
@@ -216,14 +217,10 @@ impl SshClient {
             })?;
 
             match msg {
-                Some(ChannelMsg::Data { data }) => {
-                    stdout.extend_from_slice(&data);
-                }
-                Some(ChannelMsg::ExitStatus { exit_status }) => {
-                    exit_code = exit_status as i32;
-                }
+                Some(ChannelMsg::Data { data }) => stdout.extend_from_slice(&data),
+                Some(ChannelMsg::ExitStatus { exit_status }) => exit_code = exit_status as i32,
                 None => break,
-                _ => {}
+                _ => continue,
             }
         }
 

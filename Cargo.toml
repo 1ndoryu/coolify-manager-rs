@@ -2,6 +2,9 @@
 members = ["gui/src-tauri"]
 resolver = "2"
 
+[workspace.dependencies]
+coolify-manager = { path = "." }
+
 [package]
 name = "coolify-manager"
 version = "1.0.0"

@@ -58,24 +58,7 @@ pub async fn run(settings: &Settings, args: &SetupSiteDnsArgs) -> Result<(), Coo
 
     let target_ip = match &args.ip {
         Some(ip) => ip.clone(),
-        None => {
-            /* Si el sitio tiene un target específico, buscar en targets[];
-             * si no, usar la VPS global (settings.vps). */
-            match &site.target {
-                Some(target_name) => settings
-                    .targets
-                    .iter()
-                    .find(|t| &t.name == target_name)
-                    .map(|t| t.vps.ip.clone())
-                    .ok_or_else(|| {
-                        CoolifyError::Validation(format!(
-                            "No se encontró target '{}' para el sitio '{}'",
-                            target_name, args.name
-                        ))
-                    })?,
-                None => settings.vps.ip.clone(),
-            }
-        }
+        None => ip_desde_config(site, settings, &args.name)?,
     };
 
     info!("IP destino: {target_ip}");
@@ -138,4 +121,25 @@ pub async fn run(settings: &Settings, args: &SetupSiteDnsArgs) -> Result<(), Coo
     }
 
     Ok(())
+}
+
+fn ip_desde_config(
+    site: &crate::domain::SiteConfig,
+    settings: &Settings,
+    nombre: &str,
+) -> Result<String, CoolifyError> {
+    let Some(target_name) = &site.target else {
+        return Ok(settings.vps.ip.clone());
+    };
+    let target = settings
+        .targets
+        .iter()
+        .find(|t| &t.name == target_name)
+        .ok_or_else(|| {
+            CoolifyError::Validation(format!(
+                "No se encontró target '{}' para el sitio '{}'",
+                target_name, nombre
+            ))
+        })?;
+    Ok(target.vps.ip.clone())
 }

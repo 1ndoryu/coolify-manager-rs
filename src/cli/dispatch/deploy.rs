@@ -10,16 +10,16 @@ pub(super) async fn dispatch_deploy_commands(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::New { .. } => dispatch_new_site(command, config_path).await,
-        Command::Deploy { .. } => dispatch_deploy_theme(command, config_path).await,
-        Command::DeployService {
+        Command::New(crate::cli::NewArgs { .. }) => dispatch_new_site(command, config_path).await,
+        Command::Deploy(crate::cli::DeployArgs { .. }) => dispatch_deploy_theme(command, config_path).await,
+        Command::DeployService(crate::cli::DeployServiceArgs {
             name,
             skip_build,
             seed,
             skip_compose_sync,
             skip_backup,
             image,
-        } => {
+        }) => {
             commands::deploy_service::execute(
                 config_path,
                 &name,
@@ -31,7 +31,7 @@ pub(super) async fn dispatch_deploy_commands(
             )
             .await
         }
-        Command::BuildLaptop {
+        Command::BuildLaptop(crate::cli::BuildLaptopArgs {
             name,
             dockerfile,
             target,
@@ -39,7 +39,7 @@ pub(super) async fn dispatch_deploy_commands(
             keep_tarball,
             sin_envio,
             docker_bin,
-        } => {
+        }) => {
             dispatch_build_laptop(
                 config_path,
                 ArgsBuildLaptop {
@@ -54,16 +54,16 @@ pub(super) async fn dispatch_deploy_commands(
             )
             .await
         }
-        Command::DeleteSite { .. }
-        | Command::SetCompose { .. }
-        | Command::OfficialDeploy { .. }
-        | Command::SetBuildMode { .. }
-        | Command::Restart { .. }
-        | Command::Stop { .. }
-        | Command::Backup { .. }
-        | Command::Restore { .. }
-        | Command::RestorePgData { .. }
-        | Command::Health { .. } => dispatch_deploy_lifecycle(command, config_path).await,
+        Command::DeleteSite(crate::cli::DeleteSiteArgs { .. })
+        | Command::SetCompose(crate::cli::SetComposeArgs { .. })
+        | Command::OfficialDeploy(crate::cli::OfficialDeployArgs { .. })
+        | Command::SetBuildMode(crate::cli::SetBuildModeArgs { .. })
+        | Command::Restart(crate::cli::RestartArgs { .. })
+        | Command::Stop(crate::cli::StopArgs { .. })
+        | Command::Backup(crate::cli::BackupArgs { .. })
+        | Command::Restore(crate::cli::RestoreArgs { .. })
+        | Command::RestorePgData(crate::cli::RestorePgDataArgs { .. })
+        | Command::Health(crate::cli::HealthArgs { .. }) => dispatch_deploy_lifecycle(command, config_path).await,
         _ => unreachable!("grupo deploy invalido"),
     }
 }
@@ -74,7 +74,7 @@ async fn dispatch_deploy_theme(
     command: Command,
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
-    let Command::Deploy {
+    let Command::Deploy(crate::cli::DeployArgs {
         name,
         glory_branch,
         library_branch,
@@ -82,7 +82,7 @@ async fn dispatch_deploy_theme(
         skip_react,
         force,
         skip_backup,
-    } = command
+    }) = command
     else {
         unreachable!("grupo deploy invalido")
     };
@@ -106,7 +106,7 @@ async fn dispatch_new_site(
     command: Command,
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
-    let Command::New {
+    let Command::New(crate::cli::NewArgs {
         name,
         domain,
         glory_branch,
@@ -120,7 +120,7 @@ async fn dispatch_new_site(
         build_mode,
         skip_theme,
         skip_cache,
-    } = command
+    }) = command
     else {
         unreachable!("grupo deploy invalido")
     };
@@ -222,32 +222,30 @@ async fn dispatch_deploy_lifecycle(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::DeleteSite {
+        Command::DeleteSite(crate::cli::DeleteSiteArgs {
             name,
             confirm,
             dry_run,
-        } => commands::delete_site::execute(config_path, &name, &confirm, dry_run).await,
-        Command::SetBuildMode { name, mode } => {
+        }) => commands::delete_site::execute(config_path, &name, &confirm, dry_run).await,
+        Command::SetBuildMode(crate::cli::SetBuildModeArgs { name, mode }) => {
             commands::set_build_mode::execute(config_path, &name, &mode).await
         }
-        Command::SetCompose {
+        Command::SetCompose(crate::cli::SetComposeArgs {
             name,
             compose_file,
             stdin,
             dry_run,
-        } => {
+        }) => {
             let source = match (compose_file, stdin) {
                 (Some(path), false) => commands::set_compose::ComposeSource::File(path.into()),
                 (None, true) => commands::set_compose::ComposeSource::Stdin,
-                _ => {
-                    return Err(CoolifyError::Validation(
-                        "set-compose requiere --compose-file <path> o --stdin (excluyentes)".into(),
-                    ));
-                }
+                _ => return Err(CoolifyError::Validation(
+                    "set-compose requiere --compose-file <path> o --stdin (excluyentes)".into(),
+                )),
             };
             commands::set_compose::execute(config_path, &name, &source, dry_run).await
         }
-        Command::OfficialDeploy { name, dry_run } => {
+        Command::OfficialDeploy(crate::cli::OfficialDeployArgs { name, dry_run }) => {
             commands::official_deploy::execute(&commands::official_deploy::ParamsOfficialDeploy {
                 config_path,
                 site_name: &name,
@@ -255,12 +253,12 @@ async fn dispatch_deploy_lifecycle(
             })
             .await
         }
-        Command::Restart {
+        Command::Restart(crate::cli::RestartArgs {
             name,
             all,
             only_db,
             only_wordpress,
-        } => {
+        }) => {
             commands::restart_site::execute(
                 config_path,
                 name.as_deref(),
@@ -270,29 +268,29 @@ async fn dispatch_deploy_lifecycle(
             )
             .await
         }
-        Command::Stop { name } => commands::stop_site::execute(config_path, &name).await,
-        Command::Backup {
+        Command::Stop(crate::cli::StopArgs { name }) => commands::stop_site::execute(config_path, &name).await,
+        Command::Backup(crate::cli::BackupArgs {
             name,
             tier,
             label,
             list,
-        } => {
+        }) => {
             commands::backup_site::execute(config_path, &name, &tier, label.as_deref(), list).await
         }
-        Command::Restore {
+        Command::Restore(crate::cli::RestoreArgs {
             name,
             backup_id,
             skip_safety_snapshot,
-        } => {
+        }) => {
             commands::restore_backup::execute(config_path, &name, &backup_id, skip_safety_snapshot)
                 .await
         }
-        Command::RestorePgData {
+        Command::RestorePgData(crate::cli::RestorePgDataArgs {
             name,
             file,
             database,
             skip_safety_snapshot,
-        } => {
+        }) => {
             commands::restore_pg_data::execute(
                 config_path,
                 &name,
@@ -302,12 +300,12 @@ async fn dispatch_deploy_lifecycle(
             )
             .await
         }
-        Command::Health {
+        Command::Health(crate::cli::HealthArgs {
             name,
             all,
             alert,
             repair,
-        } => {
+        }) => {
             commands::health_check::execute(config_path, name.as_deref(), all, alert, repair).await
         }
         _ => unreachable!("grupo deploy invalido"),

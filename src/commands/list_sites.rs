@@ -21,14 +21,7 @@ pub async fn execute(config_path: &Path, detailed: bool) -> std::result::Result<
     /* Obtener estado real de los servicios si se pide detalle */
     let mut services_by_target: HashMap<String, Vec<crate::domain::ServiceInfo>> = HashMap::new();
     if detailed {
-        let mut target_names = vec!["default".to_string()];
-        for site in &settings.sitios {
-            if let Some(target) = &site.target {
-                if !target_names.iter().any(|existing| existing == target) {
-                    target_names.push(target.clone());
-                }
-            }
-        }
+        let target_names = recolectar_targets(&settings);
 
         for target_name in target_names {
             let target = if target_name == "default" {
@@ -37,18 +30,14 @@ pub async fn execute(config_path: &Path, detailed: bool) -> std::result::Result<
                 settings.get_target(&target_name)?.clone()
             };
             let api = CoolifyApiClient::new(&target.coolify)?;
-            match api.get_services().await {
-                Ok(services) => {
-                    services_by_target.insert(target.name.clone(), services);
-                }
-                Err(e) => {
-                    tracing::warn!(
-                        "No se pudo obtener estado de servicios para '{}': {e}",
-                        target.name
-                    );
-                    services_by_target.insert(target.name.clone(), vec![]);
-                }
+            let resultado = api.get_services().await;
+            if let Err(e) = &resultado {
+                tracing::warn!(
+                    "No se pudo obtener estado de servicios para '{}': {e}",
+                    target.name
+                );
             }
+            services_by_target.insert(target.name.clone(), resultado.unwrap_or_default());
         }
     }
 
@@ -103,4 +92,17 @@ pub async fn execute(config_path: &Path, detailed: bool) -> std::result::Result<
         settings.minecraft.len()
     );
     Ok(())
+}
+
+fn recolectar_targets(settings: &Settings) -> Vec<String> {
+    let mut target_names = vec!["default".to_string()];
+    for site in &settings.sitios {
+        if let Some(target) = &site.target {
+            if target_names.iter().any(|existing| existing == target) {
+                continue;
+            }
+            target_names.push(target.clone());
+        }
+    }
+    target_names
 }

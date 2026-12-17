@@ -1,8 +1,8 @@
 import { Settings2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { claseModoCliente, etiquetaModoCliente, type ModoCliente } from "../servicios/clienteCoolify";
-import type { TargetResumen } from "../tipos";
-import { SelectorPersonalizado } from "./ui/SelectorPersonalizado";
+import { claseModoCliente, etiquetaModoCliente, type ModoCliente } from "../../servicios/clienteCoolify";
+import type { TargetResumen } from "../../tipos";
+import { SelectorPersonalizado } from "../ui/SelectorPersonalizado";
 
 interface VistaAjustesProps {
     targets: TargetResumen[];

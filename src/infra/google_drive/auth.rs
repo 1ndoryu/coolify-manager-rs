@@ -1,6 +1,43 @@
 /* Auth OAuth/ServiceAccount: token, identidad, URLs (split WIP de google_drive/mod.rs). */
 
 use super::*;
+
+fn metodo_oauth(
+    client_id: &str,
+    client_secret: &str,
+    refresh_token: String,
+    sa_credentials: Option<ServiceAccountCredentials>,
+) -> DriveAuthMethod {
+    if let Some(sa) = sa_credentials {
+        DriveAuthMethod::DualAuth {
+            oauth_client_id: client_id.to_string(),
+            oauth_client_secret: client_secret.to_string(),
+            oauth_refresh_token: refresh_token,
+            service_account: sa,
+        }
+    } else {
+        DriveAuthMethod::OAuth {
+            client_id: client_id.to_string(),
+            client_secret: client_secret.to_string(),
+            refresh_token,
+        }
+    }
+}
+
+fn leer_credenciales_sa(credentials_path: &Path) -> Option<ServiceAccountCredentials> {
+    let raw = fs::read_to_string(credentials_path).ok()?;
+    match serde_json::from_str::<ServiceAccountCredentials>(&raw) {
+        Ok(creds) => Some(creds),
+        Err(error) => {
+            tracing::warn!(
+                "Credenciales SA invalidas '{}': {error}",
+                credentials_path.display()
+            );
+            None
+        }
+    }
+}
+
 impl GoogleDriveClient {
     pub fn new(
         config_path: &Path,
@@ -15,19 +52,7 @@ impl GoogleDriveClient {
         /* Intentar cargar service account credentials (puede no existir) */
         let sa_credentials = if !config.credentials_path.is_empty() {
             let credentials_path = resolve_credentials_path(config_path, &config.credentials_path);
-            match fs::read_to_string(&credentials_path) {
-                Ok(raw) => match serde_json::from_str::<ServiceAccountCredentials>(&raw) {
-                    Ok(creds) => Some(creds),
-                    Err(error) => {
-                        tracing::warn!(
-                            "Credenciales SA invalidas '{}': {error}",
-                            credentials_path.display()
-                        );
-                        None
-                    }
-                },
-                Err(_) => None,
-            }
+            leer_credenciales_sa(&credentials_path)
         } else {
             None
         };
@@ -63,20 +88,7 @@ impl GoogleDriveClient {
                 .to_string();
 
             /* Si hay SA disponible, usar DualAuth para fallback automático */
-            if let Some(sa) = sa_credentials {
-                DriveAuthMethod::DualAuth {
-                    oauth_client_id: client_id.to_string(),
-                    oauth_client_secret: client_secret.to_string(),
-                    oauth_refresh_token: refresh_token,
-                    service_account: sa,
-                }
-            } else {
-                DriveAuthMethod::OAuth {
-                    client_id: client_id.to_string(),
-                    client_secret: client_secret.to_string(),
-                    refresh_token,
-                }
-            }
+            metodo_oauth(client_id, client_secret, refresh_token, sa_credentials)
         } else if let Some(sa) = sa_credentials {
             DriveAuthMethod::ServiceAccount(sa)
         } else {
@@ -161,36 +173,56 @@ impl GoogleDriveClient {
                 service_account,
             } => {
                 /* Intentar OAuth primero; si el token expiró, fallback a SA */
-                match Self::access_token_oauth(
-                    &self.client,
+                self.access_token_dual(
                     oauth_client_id,
                     oauth_client_secret,
                     oauth_refresh_token,
+                    service_account,
                 )
                 .await
-                {
-                    Ok(token) => Ok(token),
-                    Err(oauth_error) => {
-                        let error_str = oauth_error.to_string();
-                        if error_str.contains("invalid_grant")
-                            || error_str.contains("expired")
-                            || error_str.contains("revoked")
-                        {
-                            tracing::warn!(
-                                "OAuth token expirado, intentando service account: {error_str}"
-                            );
-                            self.access_token_sa(service_account).await.map_err(|sa_error| {
-                                CoolifyError::Validation(format!(
-                                    "OAuth fallo ({error_str}) y SA tambien fallo ({sa_error}). Reautoriza con 'auth-drive' o comparte la carpeta con la service account"
-                                ))
-                            })
-                        } else {
-                            Err(oauth_error)
-                        }
-                    }
-                }
             }
         }
+    }
+
+    async fn access_token_dual(
+        &self,
+        oauth_client_id: &str,
+        oauth_client_secret: &str,
+        oauth_refresh_token: &str,
+        service_account: &ServiceAccountCredentials,
+    ) -> std::result::Result<String, CoolifyError> {
+        match Self::access_token_oauth(
+            &self.client,
+            oauth_client_id,
+            oauth_client_secret,
+            oauth_refresh_token,
+        )
+        .await
+        {
+            Ok(token) => Ok(token),
+            Err(oauth_error) => self.fallback_service_account(oauth_error, service_account).await,
+        }
+    }
+
+    async fn fallback_service_account(
+        &self,
+        oauth_error: CoolifyError,
+        service_account: &ServiceAccountCredentials,
+    ) -> std::result::Result<String, CoolifyError> {
+        let error_str = oauth_error.to_string();
+        if error_str.contains("invalid_grant")
+            || error_str.contains("expired")
+            || error_str.contains("revoked")
+        {
+            tracing::warn!("OAuth caducado o revocado; reintento con service account");
+            let resultado = self.access_token_sa(service_account).await;
+            return resultado.map_err(|sa_error| {
+                CoolifyError::Validation(format!(
+                    "OAuth fallo ({error_str}) y SA tambien fallo ({sa_error}). Reautoriza con 'auth-drive' o comparte la carpeta con la service account"
+                ))
+            });
+        }
+        Err(oauth_error)
     }
 
     async fn access_token_sa(

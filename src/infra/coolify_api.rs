@@ -20,6 +20,15 @@ pub struct CoolifyApiClient {
     token: String,
 }
 
+
+fn mapear_error_red(e: reqwest::Error) -> ApiError {
+    if e.is_timeout() {
+        ApiError::Timeout { seconds: REQUEST_TIMEOUT.as_secs() }
+    } else {
+        ApiError::Network(e.to_string())
+    }
+}
+
 impl CoolifyApiClient {
     pub fn new(config: &CoolifyConfig) -> std::result::Result<Self, CoolifyError> {
         let client = Client::builder()
@@ -53,15 +62,7 @@ impl CoolifyApiClient {
             req = req.json(b);
         }
 
-        let response = req.send().await.map_err(|e| {
-            if e.is_timeout() {
-                ApiError::Timeout {
-                    seconds: REQUEST_TIMEOUT.as_secs(),
-                }
-            } else {
-                ApiError::Network(e.to_string())
-            }
-        })?;
+        let response = req.send().await.map_err(mapear_error_red)?;
 
         let status = response.status();
         let body_text = response
@@ -304,24 +305,30 @@ impl CoolifyApiClient {
     ) -> std::result::Result<(), CoolifyError> {
         let path = format!("/api/v1/services/{uuid}/envs");
         for (k, v) in envs {
-            let body = serde_json::json!({
-                "key": k,
-                "value": v,
-            });
-            match self
-                .request(reqwest::Method::POST, &path, Some(&body))
-                .await
-            {
-                Ok(_) => tracing::debug!("Env var {} create success", k),
-                Err(CoolifyError::Api(ApiError::HttpError { status: 409, .. })) => {
-                    self.request(reqwest::Method::PATCH, &path, Some(&body))
-                        .await?;
-                    tracing::debug!("Env var {} update success", k);
-                }
-                Err(e) => return Err(e),
-            }
+            self.upsert_env(&path, k, v).await?;
         }
         tracing::info!("Variables de entorno actualizadas para stack {uuid}");
+        Ok(())
+    }
+
+    async fn upsert_env(
+        &self,
+        path: &str,
+        k: &str,
+        v: &str,
+    ) -> std::result::Result<(), CoolifyError> {
+        let body = serde_json::json!({
+            "key": k,
+            "value": v,
+        });
+        match self.request(reqwest::Method::POST, path, Some(&body)).await {
+            Ok(_) => tracing::debug!("Env var {} create success", k),
+            Err(CoolifyError::Api(ApiError::HttpError { status: 409, .. })) => {
+                self.request(reqwest::Method::PATCH, path, Some(&body)).await?;
+                tracing::debug!("Env var {} update success", k);
+            }
+            Err(e) => return Err(e),
+        }
         Ok(())
     }
 }

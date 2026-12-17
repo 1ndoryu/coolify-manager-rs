@@ -5,6 +5,10 @@
 
 use serde::{Deserialize, Serialize};
 
+#[path = "defaults.rs"]
+mod defaults;
+pub(crate) use defaults::*;
+
 /// Configuracion de PHP por tema. Se escribe como ini en conf.d del contenedor.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PhpConfig {
@@ -385,39 +389,6 @@ pub struct ContainerFilter {
 pub struct StackCreationResult {
     pub uuid: String,
     pub name: String,
-}
-
-/* Defaults para serde */
-fn default_branch() -> String {
-    "main".to_string()
-}
-
-fn default_theme_name() -> String {
-    "glory".to_string()
-}
-
-pub(crate) fn default_app_bin() -> String {
-    "glory-backend".to_string()
-}
-
-pub(crate) fn default_frontend_dir() -> String {
-    "frontend".to_string()
-}
-
-fn default_template() -> StackTemplate {
-    StackTemplate::Wordpress
-}
-
-fn default_mc_memory() -> String {
-    "1536M".to_string()
-}
-
-fn default_mc_players() -> u32 {
-    20
-}
-
-fn default_mc_difficulty() -> u32 {
-    2
 }
 
 #[cfg(test)]

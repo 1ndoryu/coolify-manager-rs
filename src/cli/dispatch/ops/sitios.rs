@@ -12,22 +12,22 @@ pub(super) async fn dispatch_site_platform_ops(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::Redeploy { name, skip_backup } => {
+        Command::Redeploy(crate::cli::RedeployArgs { name, skip_backup }) => {
             commands::redeploy::execute(config_path, &name, skip_backup).await
         }
-        Command::FixDbAuth { name, dry_run } => {
+        Command::FixDbAuth(crate::cli::FixDbAuthArgs { name, dry_run }) => {
             commands::fix_db_auth::execute(config_path, &name, dry_run).await
         }
-        Command::DeployWebsocket { name } => {
+        Command::DeployWebsocket(crate::cli::DeployWebsocketArgs { name }) => {
             commands::deploy_websocket::execute(config_path, &name).await
         }
-        Command::RunScript {
+        Command::RunScript(crate::cli::RunScriptArgs {
             name,
             file,
             interpreter,
             target,
             args,
-        } => {
+        }) => {
             commands::run_script::execute(
                 config_path,
                 &name,
@@ -38,13 +38,13 @@ pub(super) async fn dispatch_site_platform_ops(
             )
             .await
         }
-        Command::Smtp {
+        Command::Smtp(crate::cli::SmtpArgs {
             name,
             all,
             test,
             test_email,
             status,
-        } => {
+        }) => {
             commands::setup_smtp::execute(
                 config_path,
                 name.as_deref(),
@@ -55,20 +55,20 @@ pub(super) async fn dispatch_site_platform_ops(
             )
             .await
         }
-        Command::Migrate {
+        Command::Migrate(crate::cli::MigrateArgs {
             name,
             target,
             dry_run,
             switch_dns,
-        } => {
+        }) => {
             commands::migrate_site::execute(config_path, &name, &target, dry_run, switch_dns).await
         }
-        Command::SwitchDns {
+        Command::SwitchDns(crate::cli::SwitchDnsArgs {
             name,
             target,
             ip,
             dry_run,
-        } => {
+        }) => {
             commands::switch_dns::execute(
                 config_path,
                 &name,
@@ -79,7 +79,7 @@ pub(super) async fn dispatch_site_platform_ops(
             .await
         }
         /* [156A-1] setup-site-dns: configura DNS completo + verifica HTTPS */
-        Command::SetupSiteDns { .. } | Command::DeleteDns { .. } => {
+        Command::SetupSiteDns(crate::cli::SetupSiteDnsArgs { .. }) | Command::DeleteDns(crate::cli::DeleteDnsArgs { .. }) => {
             dispatch_site_dns_ops(command, config_path).await
         }
         _ => unreachable!("grupo site platform ops invalido"),
@@ -93,12 +93,12 @@ async fn dispatch_site_dns_ops(
 ) -> std::result::Result<(), CoolifyError> {
     match command {
         /* [156A-1] setup-site-dns: configura DNS completo + verifica HTTPS */
-        Command::SetupSiteDns {
+        Command::SetupSiteDns(crate::cli::SetupSiteDnsArgs {
             name,
             ip,
             dry_run,
             skip_verify,
-        } => {
+        }) => {
             let settings = coolify_manager::config::Settings::load(config_path)?;
             let args = commands::setup_site_dns::SetupSiteDnsArgs {
                 name,
@@ -109,14 +109,14 @@ async fn dispatch_site_dns_ops(
             commands::setup_site_dns::run(&settings, &args).await
         }
         /* [B4-4] delete-dns: retira un registro huérfano con confirmación tipada */
-        Command::DeleteDns {
+        Command::DeleteDns(crate::cli::DeleteDnsArgs {
             provider,
             zone,
             name,
             ip,
             confirm,
             dry_run,
-        } => {
+        }) => {
             let args = commands::delete_dns::DeleteDnsArgs {
                 provider,
                 zone,

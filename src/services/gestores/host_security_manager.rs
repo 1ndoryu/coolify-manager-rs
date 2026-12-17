@@ -258,7 +258,11 @@ async fn leer_resumenes(
     .await?;
     let fail2ban_summary = exec_trim(
         validation_client,
-        r#"bash -lc 'state=$(systemctl is-active fail2ban 2>/dev/null || echo inactive); sshd=$(fail2ban-client status sshd 2>/dev/null | tr "\n" ";" || true); printf "state=%s sshd=%s" "$state" "${sshd:-unknown}"'"#,
+        r#"bash -lc '
+state=$(systemctl is-active fail2ban 2>/dev/null || echo inactive)
+sshd=$(fail2ban-client status sshd 2>/dev/null | tr "\n" ";" || true)
+printf "state=%s sshd=%s" "$state" "${sshd:-unknown}"'
+"#,
     )
     .await?;
     Ok((firewall_summary, fail2ban_summary))

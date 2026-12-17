@@ -250,41 +250,38 @@ pub(super) async fn fase_compilar_react(
 /// Ejecuta migraciones pendientes de la BD (best-effort: nunca falla el deploy).
 pub(super) async fn fase_ejecutar_migraciones(ctx: &CtxActualizacionTema<'_>) {
     let (ssh, container_id) = (ctx.ssh, ctx.container_id);
-    match docker::find_postgres_container(ssh, ctx.stack_uuid).await {
-        Ok(pg_container) => {
-            let pg_user_res =
-                docker::docker_exec(ssh, container_id, "printenv KAMPLES_PG_USER").await;
-            let pg_db_res =
-                docker::docker_exec(ssh, container_id, "printenv KAMPLES_PG_DBNAME").await;
-            match (pg_user_res, pg_db_res) {
-                (Ok(u), Ok(d)) => {
-                    let pg_user = u.stdout.trim().to_string();
-                    let pg_db = d.stdout.trim().to_string();
-                    if pg_user.is_empty() || pg_db.is_empty() {
-                        tracing::warn!("KAMPLES_PG_USER o KAMPLES_PG_DBNAME no encontradas en el contenedor WP. Saltando migraciones.");
-                    } else if let Err(e) =
-                        crate::services::theme_migrations::run_pending_migrations(
-                            ssh,
-                            container_id,
-                            &pg_container,
-                            ctx.theme_name,
-                            &pg_user,
-                            &pg_db,
-                        )
-                        .await
-                    {
-                        tracing::warn!("Error ejecutando migraciones: {e}. El deploy continua.");
-                    }
-                }
-                _ => tracing::warn!(
-                    "No se pudieron leer credenciales PG del contenedor WP. Saltando migraciones."
-                ),
-            }
-        }
-        Err(e) => tracing::warn!(
-            "No se encontro contenedor PostgreSQL (stack {}): {e}. Saltando migraciones.",
+    let Ok(pg_container) = docker::find_postgres_container(ssh, ctx.stack_uuid).await else {
+        tracing::warn!(
+            "No se encontro contenedor PostgreSQL (stack {}). Saltando migraciones.",
             ctx.stack_uuid
-        ),
+        );
+        return;
+    };
+    let pg_user_res = docker::docker_exec(ssh, container_id, "printenv KAMPLES_PG_USER").await;
+    let pg_db_res = docker::docker_exec(ssh, container_id, "printenv KAMPLES_PG_DBNAME").await;
+    let (Ok(u), Ok(d)) = (pg_user_res, pg_db_res) else {
+        tracing::warn!(
+            "No se pudieron leer credenciales PG del contenedor WP. Saltando migraciones."
+        );
+        return;
+    };
+    let pg_user = u.stdout.trim().to_string();
+    let pg_db = d.stdout.trim().to_string();
+    if pg_user.is_empty() || pg_db.is_empty() {
+        tracing::warn!("KAMPLES_PG_USER o KAMPLES_PG_DBNAME no encontradas en el contenedor WP. Saltando migraciones.");
+        return;
+    }
+    let resultado = crate::services::theme_migrations::run_pending_migrations(
+        ssh,
+        container_id,
+        &pg_container,
+        ctx.theme_name,
+        &pg_user,
+        &pg_db,
+    )
+    .await;
+    if let Err(e) = resultado {
+        tracing::warn!("Error ejecutando migraciones: {e}. El deploy continua.");
     }
 }
 
@@ -310,13 +307,10 @@ pub(super) async fn fase_escribir_php_ini(ctx: &CtxActualizacionTema<'_>) {
         "upload_max_filesize = {}\npost_max_size = {}\nmemory_limit = {}\n",
         php.upload_max_filesize, php.post_max_size, php.memory_limit
     );
+    const BASH_C: &str = "bash -c ";
     let ini_b64 = base64_encode(&ini_content);
-    let _ = docker::docker_exec(
-        ssh,
-        container_id,
-        &format!("bash -c 'echo {ini_b64} | base64 -d > /usr/local/etc/php/conf.d/99-site.ini'"),
-    )
-    .await;
+    let cmd = format!("{BASH_C}'echo {ini_b64} | base64 -d > /usr/local/etc/php/conf.d/99-site.ini'");
+    let _ = docker::docker_exec(ssh, container_id, &cmd).await;
     tracing::info!(
         "PHP config aplicado: upload={}, post={}, memory={}",
         php.upload_max_filesize,

@@ -56,15 +56,7 @@ pub async fn execute(
         match action {
             "status" => {
                 let enabled = cache_manager::get_cache_status(&ssh, &wp_container).await?;
-                println!(
-                    "{}: cache {}",
-                    site.nombre,
-                    if enabled {
-                        "HABILITADO"
-                    } else {
-                        "DESHABILITADO"
-                    }
-                );
+                println!("{}: cache {}", site.nombre, etiqueta_cache(enabled));
             }
             "enable" => {
                 cache_manager::enable_cache_headers(&ssh, &wp_container).await?;
@@ -79,4 +71,8 @@ pub async fn execute(
     }
 
     Ok(())
+}
+
+fn etiqueta_cache(habilitado: bool) -> &'static str {
+    if habilitado { "HABILITADO" } else { "DESHABILITADO" }
 }

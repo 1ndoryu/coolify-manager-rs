@@ -18,23 +18,7 @@ pub(super) async fn resolve_live_creds(
     /* Primero probar PostgreSQL (stacks Rust/kamples) */
     match docker::find_postgres_container(ssh, stack_uuid).await {
         Ok(pg_container) => {
-            let (db_user, db_name) = {
-                let app = docker::find_app_container(ssh, stack_uuid).await?;
-                let url = docker::docker_exec(ssh, &app, "printenv DATABASE_URL")
-                    .await?
-                    .stdout;
-                let url = url.trim().to_string();
-                if url.is_empty() {
-                    /* Kamples usa KAMPLES_PG_* */
-                    let (db, user, pass) =
-                        crate::services::database_manager::resolve_postgres_credentials(ssh, &app)
-                            .await?;
-                    let _ = pass;
-                    (user, db)
-                } else {
-                    pg_utils::parse_pg_credentials(&url)?
-                }
-            };
+            let (db_user, db_name) = resolver_credenciales_postgres(ssh, stack_uuid).await?;
             Ok(SideCreds {
                 engine: DbEngine::Postgres,
                 container: pg_container,
@@ -76,4 +60,20 @@ pub(super) async fn discover_schema(
             discover_mariadb(ssh, &creds.container, &creds.db_name, &creds.db_user, pw).await
         }
     }
+}
+
+async fn resolver_credenciales_postgres(
+    ssh: &SshClient,
+    stack_uuid: &str,
+) -> std::result::Result<(String, String), CoolifyError> {
+    let app = docker::find_app_container(ssh, stack_uuid).await?;
+    let url = docker::docker_exec(ssh, &app, "printenv DATABASE_URL").await?.stdout;
+    let url = url.trim().to_string();
+    if url.is_empty() {
+        let (db, user, pass) =
+            crate::services::database_manager::resolve_postgres_credentials(ssh, &app).await?;
+        let _ = pass;
+        return Ok((user, db));
+    }
+    pg_utils::parse_pg_credentials(&url)
 }

@@ -10,8 +10,8 @@ pub(super) async fn dispatch_misc_commands(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::List { detailed } => commands::list_sites::execute(config_path, detailed).await,
-        Command::Minecraft {
+        Command::List(crate::cli::ListArgs { detailed }) => commands::list_sites::execute(config_path, detailed).await,
+        Command::Minecraft(crate::cli::MinecraftArgs {
             action,
             server_name,
             memory,
@@ -21,7 +21,7 @@ pub(super) async fn dispatch_misc_commands(
             port,
             console_command,
             lines,
-        } => {
+        }) => {
             commands::minecraft::execute(&commands::minecraft::ParamsMinecraft {
                 config_path,
                 action: &action,
@@ -37,16 +37,16 @@ pub(super) async fn dispatch_misc_commands(
             .await
         }
         Command::AuthDrive => commands::auth_drive::execute(config_path).await,
-        Command::ScheduleBackup { name, remove } => {
+        Command::ScheduleBackup(crate::cli::ScheduleBackupArgs { name, remove }) => {
             commands::schedule_backup::execute(config_path, name.as_deref(), remove).await
         }
-        Command::Failover {
+        Command::Failover(crate::cli::FailoverArgs {
             name,
             target,
             backup_id,
             switch_dns,
             skip_provision,
-        } => {
+        }) => {
             commands::failover::execute(
                 config_path,
                 &name,
@@ -57,13 +57,13 @@ pub(super) async fn dispatch_misc_commands(
             )
             .await
         }
-        Command::SyncEnv {
+        Command::SyncEnv(crate::cli::SyncEnvArgs {
             name,
             direction,
             dry_run,
             env_file,
             only,
-        } => {
+        }) => {
             commands::sync_env::execute(
                 config_path,
                 &name,
@@ -78,7 +78,7 @@ pub(super) async fn dispatch_misc_commands(
             println!("{}", config_path.display());
             Ok(())
         }
-        Command::GuiApi { bind } => {
+        Command::GuiApi(crate::cli::GuiApiArgs { bind }) => {
             coolify_manager::gui_api::run(config_path.to_path_buf(), bind).await
         }
         _ => unreachable!("grupo misc invalido"),

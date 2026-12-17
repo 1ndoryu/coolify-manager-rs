@@ -11,6 +11,10 @@ use crate::error::CoolifyError;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+#[path = "contexto_aux.rs"]
+mod contexto_aux;
+use contexto_aux::*;
+
 pub(super) const PLANTILLA_CONTEXTO_LOCAL: &str =
     include_str!("../../../config/templates/Dockerfile.rust-contexto-local");
 pub(super) const FRAMEWORK_REPO: &str = "https://github.com/1ndoryu/glory-rs-framework.git";
@@ -249,44 +253,6 @@ async fn empaquetar_framework(
         cache.display()
     );
     Ok(())
-}
-
-/* git sin shell (los argumentos no se interpretan) y con timeout. Devuelve la salida
- * cruda: el llamador decide si el código de salida importa (cat-file -e). */
-async fn git(
-    cwd: Option<&Path>,
-    args: &[&str],
-    etiqueta: &str,
-) -> std::result::Result<std::process::Output, CoolifyError> {
-    let mut cmd = tokio::process::Command::new("git");
-    if let Some(dir) = cwd {
-        cmd.arg("-C").arg(dir);
-    }
-    cmd.args(args).kill_on_drop(true);
-    tokio::time::timeout(Duration::from_secs(TIMEOUT_GIT_SECS), cmd.output())
-        .await
-        .map_err(|_| {
-            CoolifyError::Validation(format!("git {etiqueta} superó {TIMEOUT_GIT_SECS} s"))
-        })?
-        .map_err(|e| {
-            CoolifyError::Validation(format!(
-                "git {etiqueta} no se pudo lanzar (¿git instalado?): {e}"
-            ))
-        })
-}
-
-/* Stdout sin espacios si git terminó bien; si no, stderr completo. */
-fn exito(
-    salida: std::process::Output,
-    etiqueta: &str,
-) -> std::result::Result<String, CoolifyError> {
-    if !salida.status.success() {
-        return Err(CoolifyError::Validation(format!(
-            "git {etiqueta} falló:\n{}",
-            String::from_utf8_lossy(&salida.stderr).trim()
-        )));
-    }
-    Ok(String::from_utf8_lossy(&salida.stdout).trim().to_string())
 }
 
 #[cfg(test)]

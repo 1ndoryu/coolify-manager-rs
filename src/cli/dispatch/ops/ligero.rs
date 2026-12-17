@@ -12,17 +12,17 @@ pub(super) async fn dispatch_lightweight_platform_ops(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::BootstrapTargetLight { target, dry_run } => {
+        Command::BootstrapTargetLight(crate::cli::BootstrapTargetLightArgs { target, dry_run }) => {
             commands::bootstrap_target_light::execute(config_path, &target, dry_run).await
         }
-        Command::ProvisionStatic {
+        Command::ProvisionStatic(crate::cli::ProvisionStaticArgs {
             target,
             site,
             fqdn,
             access_user,
             access_password,
             json,
-        } => {
+        }) => {
             commands::provision_static::execute(
                 config_path,
                 &target,
@@ -34,17 +34,17 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             )
             .await
         }
-        Command::InventoryLight { target, json } => {
+        Command::InventoryLight(crate::cli::InventoryLightArgs { target, json }) => {
             commands::inventory_light::execute(config_path, &target, json).await
         }
-        Command::LightBackup {
+        Command::LightBackup(crate::cli::LightBackupArgs {
             target,
             site,
             tier,
             label,
             list,
             json,
-        } => {
+        }) => {
             commands::light_backup::execute(
                 config_path,
                 &target,
@@ -56,14 +56,14 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             )
             .await
         }
-        Command::LightRestore {
+        Command::LightRestore(crate::cli::LightRestoreArgs {
             target,
             site,
             backup_id,
             access_password,
             skip_safety_snapshot,
             json,
-        } => {
+        }) => {
             commands::light_restore::execute(
                 config_path,
                 &target,
@@ -75,7 +75,7 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             )
             .await
         }
-        Command::LightSite {
+        Command::LightSite(crate::cli::LightSiteArgs {
             target,
             site,
             action,
@@ -84,7 +84,7 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             access_password,
             delete_volumes,
             json,
-        } => {
+        }) => {
             commands::light_site::execute(&commands::light_site::ParamsLightSite {
                 config_path,
                 target_name: &target,

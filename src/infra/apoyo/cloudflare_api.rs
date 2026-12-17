@@ -30,7 +30,7 @@ struct CfResponse<T> {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-#[allow(dead_code)]
+#[allow(dead_code)] // Campo de la respuesta JSON de Cloudflare; lo lee serde.
 struct CfError {
     code: u64,
     message: String,

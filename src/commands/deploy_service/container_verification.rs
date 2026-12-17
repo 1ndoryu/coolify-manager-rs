@@ -110,37 +110,7 @@ pub(crate) async fn verify_postgres_data_volume(
     );
     match ssh.execute(&check_exists).await {
         Ok(r) if !r.stdout.trim().is_empty() && !r.stdout.contains("Error") => {
-            /* Contenedor existe — verificar que tiene volumen persistente montado */
-            let check_mounts = format!(
-                "docker inspect --format '{{{{range .Mounts}}}}{{{{.Name}}}}:{{{{.Destination}}}} {{{{end}}}}' {} 2>/dev/null",
-                postgres_container
-            );
-            match ssh.execute(&check_mounts).await {
-                Ok(mounts) if mounts.stdout.contains("/var/lib/postgresql/data") => {
-                    tracing::debug!(
-                        "M10: PostgreSQL volumen de datos OK en '{}'",
-                        postgres_container
-                    );
-                }
-                Ok(mounts) => {
-                    tracing::error!(
-                        "M10: CRITICO — PostgreSQL '{}' NO tiene volumen persistente en /var/lib/postgresql/data. \
-                         Mounts actuales: '{}'. Los datos se perderán al recrear el contenedor.",
-                        postgres_container,
-                        mounts.stdout.trim()
-                    );
-                    eprintln!(
-                        "⚠️  M10: PostgreSQL sin volumen persistente — riesgo de pérdida de datos"
-                    );
-                }
-                Err(e) => {
-                    tracing::warn!(
-                        "M10: No se pudo verificar mounts de '{}': {}",
-                        postgres_container,
-                        e
-                    );
-                }
-            }
+            verificar_volumen_postgres(ssh, &postgres_container).await;
         }
         _ => {
             tracing::debug!(
@@ -151,4 +121,27 @@ pub(crate) async fn verify_postgres_data_volume(
     }
 
     Ok(())
+}
+
+async fn verificar_volumen_postgres(ssh: &SshClient, postgres_container: &str) {
+    let check_mounts = format!(
+        "docker inspect --format '{{{{range .Mounts}}}}{{{{.Name}}}}:{{{{.Destination}}}} {{{{end}}}}' {} 2>/dev/null",
+        postgres_container
+    );
+    match ssh.execute(&check_mounts).await {
+        Ok(mounts) if mounts.stdout.contains("/var/lib/postgresql/data") => {
+            tracing::debug!("M10: PostgreSQL volumen de datos OK en '{}'", postgres_container);
+        }
+        Ok(mounts) => {
+            tracing::error!(
+                "M10: CRITICO — PostgreSQL '{}' NO tiene volumen persistente en /var/lib/postgresql/data. Mounts actuales: '{}'. Los datos se perderán al recrear el contenedor.",
+                postgres_container,
+                mounts.stdout.trim()
+            );
+            eprintln!("⚠️  M10: PostgreSQL sin volumen persistente — riesgo de pérdida de datos");
+        }
+        Err(e) => {
+            tracing::warn!("M10: No se pudo verificar mounts de '{}': {}", postgres_container, e);
+        }
+    }
 }

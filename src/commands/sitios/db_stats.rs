@@ -269,35 +269,7 @@ async fn consultar_top_tablas(
     let top_tables: Vec<TableStats> = tables_raw
         .lines()
         .filter(|l| !l.trim().is_empty())
-        .filter_map(|line| {
-            let parts: Vec<&str> = line.splitn(6, ',').collect();
-            if parts.len() >= 4 {
-                Some(TableStats {
-                    table_name: parts[0].trim().to_string(),
-                    row_estimate: parts[1].trim().parse().unwrap_or(0),
-                    total_size: parts[2].trim().to_string(),
-                    dead_tuples: parts[3].trim().parse().unwrap_or(0),
-                    last_vacuum: parts.get(4).and_then(|s| {
-                        let v = s.trim();
-                        if v.is_empty() {
-                            None
-                        } else {
-                            Some(v.to_string())
-                        }
-                    }),
-                    last_analyze: parts.get(5).and_then(|s| {
-                        let v = s.trim();
-                        if v.is_empty() {
-                            None
-                        } else {
-                            Some(v.to_string())
-                        }
-                    }),
-                })
-            } else {
-                None
-            }
-        })
+        .filter_map(fila_stats)
         .collect();
     top_tables
 }
@@ -361,4 +333,24 @@ fn print_db_stats_human(stats: &DbStats) {
             );
         }
     }
+}
+
+fn valor_opcional(s: &str) -> Option<String> {
+    let v = s.trim();
+    if v.is_empty() { None } else { Some(v.to_string()) }
+}
+
+fn fila_stats(line: &str) -> Option<TableStats> {
+    let parts: Vec<&str> = line.splitn(6, ',').collect();
+    if parts.len() < 4 {
+        return None;
+    }
+    Some(TableStats {
+        table_name: parts[0].trim().to_string(),
+        row_estimate: parts[1].trim().parse().unwrap_or(0),
+        total_size: parts[2].trim().to_string(),
+        dead_tuples: parts[3].trim().parse().unwrap_or(0),
+        last_vacuum: parts.get(4).copied().and_then(valor_opcional),
+        last_analyze: parts.get(5).copied().and_then(valor_opcional),
+    })
 }

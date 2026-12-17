@@ -3,9 +3,8 @@
  */
 
 import { Bot, Building2, Gauge, HardDrive, Settings2 } from "lucide-react";
-import type { VistaPrincipal } from "../App";
 import type { ModoCliente } from "../servicios/clienteCoolify";
-import type { TargetResumen } from "../tipos";
+import type { TargetResumen, VistaPrincipal } from "../tipos";
 import { SelectorVps } from "./SelectorVps";
 
 const ENLACES = [
@@ -27,7 +26,8 @@ interface BarraLateralProps {
     onActualizarTargets: () => void;
 }
 
-export function BarraLateral({ vistaActiva, targets, targetActivo, modoCliente, cargandoTargets, errorTargets, onCambiarVista, onCambiarTarget, onActualizarTargets }: BarraLateralProps) {
+export function BarraLateral(props: BarraLateralProps) {
+    const { vistaActiva, targets, targetActivo, modoCliente, cargandoTargets, errorTargets, onCambiarVista, onCambiarTarget, onActualizarTargets } = props;
     return (
         <aside className="barraLateral">
             <div className="logoSidebar">

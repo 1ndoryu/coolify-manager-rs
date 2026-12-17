@@ -34,59 +34,66 @@ pub(crate) fn plan_borrado_dns(
     let etiqueta = if dry_run { "would-delete" } else { "deleted" };
     deseados
         .iter()
-        .map(|deseado| {
-            let nombre = normalize_record_name(&deseado.name);
-            let tipo = deseado.record_type.to_string();
-            let coincidentes: Vec<_> = existentes
-                .iter()
-                .filter(|c| {
-                    normalize_record_name(&c.nombre) == nombre && c.tipo.eq_ignore_ascii_case(&tipo)
-                })
-                .collect();
-            match coincidentes.as_slice() {
-                [] => DecisionBorrado {
-                    action: DnsDeleteAction {
-                        record_name: printable_record_name(&nombre),
-                        record_type: tipo,
-                        action: "absent".to_string(),
-                        value: String::new(),
-                    },
-                    id_a_borrar: None,
-                },
-                [unico] if unico.contenido == vps_ip => DecisionBorrado {
-                    action: DnsDeleteAction {
-                        record_name: printable_record_name(&nombre),
-                        record_type: tipo,
-                        action: etiqueta.to_string(),
-                        value: unico.contenido.clone(),
-                    },
-                    id_a_borrar: Some(unico.id.clone()),
-                },
-                [unico] => DecisionBorrado {
-                    action: DnsDeleteAction {
-                        record_name: printable_record_name(&nombre),
-                        record_type: tipo,
-                        action: "kept-remote".to_string(),
-                        value: unico.contenido.clone(),
-                    },
-                    id_a_borrar: None,
-                },
-                varios => DecisionBorrado {
-                    action: DnsDeleteAction {
-                        record_name: printable_record_name(&nombre),
-                        record_type: tipo,
-                        action: "ambiguous-skipped".to_string(),
-                        value: varios
-                            .iter()
-                            .map(|c| c.contenido.as_str())
-                            .collect::<Vec<_>>()
-                            .join(","),
-                    },
-                    id_a_borrar: None,
-                },
-            }
-        })
+        .map(|deseado| decidir_borrado(deseado, existentes, vps_ip, etiqueta))
         .collect()
+}
+
+fn decidir_borrado(
+    deseado: &SiteDnsRecord,
+    existentes: &[RegistroExistente],
+    vps_ip: &str,
+    etiqueta: &str,
+) -> DecisionBorrado {
+    let nombre = normalize_record_name(&deseado.name);
+    let tipo = deseado.record_type.to_string();
+    let coincidentes: Vec<_> = existentes
+        .iter()
+        .filter(|c| {
+            normalize_record_name(&c.nombre) == nombre && c.tipo.eq_ignore_ascii_case(&tipo)
+        })
+        .collect();
+    match coincidentes.as_slice() {
+        [] => DecisionBorrado {
+            action: DnsDeleteAction {
+                record_name: printable_record_name(&nombre),
+                record_type: tipo,
+                action: "absent".to_string(),
+                value: String::new(),
+            },
+            id_a_borrar: None,
+        },
+        [unico] if unico.contenido == vps_ip => DecisionBorrado {
+            action: DnsDeleteAction {
+                record_name: printable_record_name(&nombre),
+                record_type: tipo,
+                action: etiqueta.to_string(),
+                value: unico.contenido.clone(),
+            },
+            id_a_borrar: Some(unico.id.clone()),
+        },
+        [unico] => DecisionBorrado {
+            action: DnsDeleteAction {
+                record_name: printable_record_name(&nombre),
+                record_type: tipo,
+                action: "kept-remote".to_string(),
+                value: unico.contenido.clone(),
+            },
+            id_a_borrar: None,
+        },
+        varios => DecisionBorrado {
+            action: DnsDeleteAction {
+                record_name: printable_record_name(&nombre),
+                record_type: tipo,
+                action: "ambiguous-skipped".to_string(),
+                value: varios
+                    .iter()
+                    .map(|c| c.contenido.as_str())
+                    .collect::<Vec<_>>()
+                    .join(","),
+            },
+            id_a_borrar: None,
+        },
+    }
 }
 
 async fn ejecutar_borrado(
@@ -111,19 +118,7 @@ async fn ejecutar_borrado(
                     id: r.id.to_string(),
                 })
                 .collect();
-            for decision in plan_borrado_dns(deseados, &existentes, vps_ip, dry_run) {
-                if !dry_run {
-                    if let Some(id) = &decision.id_a_borrar {
-                        let record_id: i64 = id.parse().map_err(|_| {
-                            CoolifyError::Validation(format!(
-                                "ID de registro Contabo inesperado: '{id}'"
-                            ))
-                        })?;
-                        client.delete_dns_zone_record(zone, record_id).await?;
-                    }
-                }
-                actions.push(decision.action);
-            }
+            ejecutar_borrado_contabo(&client, zone, deseados, &existentes, vps_ip, dry_run, &mut actions).await?;
         }
         DnsProviderKind::Cloudflare(cf_config) => {
             let client = CloudflareApiClient::new(cf_config)?;
@@ -139,14 +134,7 @@ async fn ejecutar_borrado(
                     id: r.id.clone(),
                 })
                 .collect();
-            for decision in plan_borrado_dns(deseados, &existentes, vps_ip, dry_run) {
-                if !dry_run {
-                    if let Some(id) = &decision.id_a_borrar {
-                        client.delete_dns_record(&zona.id, id).await?;
-                    }
-                }
-                actions.push(decision.action);
-            }
+            ejecutar_borrado_cloudflare(&client, &zona.id, deseados, &existentes, vps_ip, dry_run, &mut actions).await?;
         }
     }
     Ok(DnsDeleteReport {
@@ -203,4 +191,51 @@ pub async fn delete_orphan_dns(
         .map(str::to_string)
         .unwrap_or_else(|| settings.vps.ip.clone());
     ejecutar_borrado(provider, zone, &deseados, &vps_ip, dry_run).await
+}
+
+async fn ejecutar_borrado_contabo(
+    client: &ContaboApiClient,
+    zone: &str,
+    deseados: &[SiteDnsRecord],
+    existentes: &[RegistroExistente],
+    vps_ip: &str,
+    dry_run: bool,
+    actions: &mut Vec<DnsDeleteAction>,
+) -> std::result::Result<(), CoolifyError> {
+    for decision in plan_borrado_dns(deseados, existentes, vps_ip, dry_run) {
+        if !dry_run {
+            if let Some(id) = &decision.id_a_borrar {
+                let record_id = parsear_record_id(id)?;
+                client.delete_dns_zone_record(zone, record_id).await?;
+            }
+        }
+        actions.push(decision.action);
+    }
+    Ok(())
+}
+
+async fn ejecutar_borrado_cloudflare(
+    client: &CloudflareApiClient,
+    zona_id: &str,
+    deseados: &[SiteDnsRecord],
+    existentes: &[RegistroExistente],
+    vps_ip: &str,
+    dry_run: bool,
+    actions: &mut Vec<DnsDeleteAction>,
+) -> std::result::Result<(), CoolifyError> {
+    for decision in plan_borrado_dns(deseados, existentes, vps_ip, dry_run) {
+        if !dry_run {
+            if let Some(id) = &decision.id_a_borrar {
+                client.delete_dns_record(zona_id, id).await?;
+            }
+        }
+        actions.push(decision.action);
+    }
+    Ok(())
+}
+
+fn parsear_record_id(id: &str) -> std::result::Result<i64, CoolifyError> {
+    id.parse().map_err(|_| CoolifyError::Validation(format!(
+        "ID de registro Contabo inesperado: '{id}'"
+    )))
 }

@@ -37,10 +37,7 @@ pub async fn sondear<H: client::Handler>(session: &client::Handle<H>) -> bool {
         loop {
             match channel.wait().await {
                 Some(ChannelMsg::Data { data })
-                    if String::from_utf8_lossy(&data).contains("GUARD_OK") =>
-                {
-                    return true;
-                }
+                    if String::from_utf8_lossy(&data).contains("GUARD_OK") => return true,
                 None => return false,
                 _ => {}
             }

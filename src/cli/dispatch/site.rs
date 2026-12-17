@@ -10,20 +10,20 @@ pub(super) async fn dispatch_site_commands(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::Import {
+        Command::Import(crate::cli::ImportArgs {
             name,
             file,
             fix_urls,
-        } => commands::import_database::execute(config_path, &name, &file, fix_urls).await,
-        Command::Export { name, output } => {
+        }) => commands::import_database::execute(config_path, &name, &file, fix_urls).await,
+        Command::Export(crate::cli::ExportArgs { name, output }) => {
             commands::export_database::execute(config_path, &name, output.as_deref()).await
         }
-        Command::WpSecurity {
+        Command::WpSecurity(crate::cli::WpSecurityArgs {
             name,
             audit,
             user,
             password,
-        } => {
+        }) => {
             commands::wordpress_security::execute(
                 config_path,
                 &name,
@@ -33,12 +33,12 @@ pub(super) async fn dispatch_site_commands(
             )
             .await
         }
-        Command::Exec {
+        Command::Exec(crate::cli::ExecArgs {
             name,
             command,
             php,
             target,
-        } => {
+        }) => {
             commands::exec_command::execute(
                 config_path,
                 &name,
@@ -49,7 +49,7 @@ pub(super) async fn dispatch_site_commands(
             .await
         }
         /* [257B-1] Agregados campos since, until, pattern al comando Logs */
-        Command::Logs {
+        Command::Logs(crate::cli::LogsArgs {
             name,
             lines,
             target,
@@ -59,7 +59,7 @@ pub(super) async fn dispatch_site_commands(
             since,
             until,
             pattern,
-        } => {
+        }) => {
             commands::view_logs::execute(&commands::view_logs::ParamsViewLogs {
                 config_path,
                 site_name: &name,
@@ -74,20 +74,20 @@ pub(super) async fn dispatch_site_commands(
             })
             .await
         }
-        Command::Debug {
+        Command::Debug(crate::cli::DebugArgs {
             name,
             enable,
             disable,
             status,
-        } => commands::debug_site::execute(config_path, &name, enable, disable, status).await,
-        Command::Cache { name, action, all } => {
+        }) => commands::debug_site::execute(config_path, &name, enable, disable, status).await,
+        Command::Cache(crate::cli::CacheArgs { name, action, all }) => {
             commands::cache_site::execute(config_path, name.as_deref(), &action, all).await
         }
-        Command::GitStatus { name } => commands::git_status::execute(config_path, &name).await,
-        Command::SetDomain { name, domain } => {
+        Command::GitStatus(crate::cli::GitStatusArgs { name }) => commands::git_status::execute(config_path, &name).await,
+        Command::SetDomain(crate::cli::SetDomainArgs { name, domain }) => {
             commands::set_domain::execute(config_path, &name, &domain).await
         }
-        Command::Diagnose { name, json } => {
+        Command::Diagnose(crate::cli::DiagnoseArgs { name, json }) => {
             commands::diagnose::execute(config_path, &name, json).await
         }
         _ => unreachable!("grupo site invalido"),

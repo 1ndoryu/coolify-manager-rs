@@ -105,45 +105,42 @@ async fn maintain_vps_config(
     let mut pendiente_reinicio = reboot_required(&ssh, &running_kernel, &installed_kernel).await?;
 
     let mut reboot_completed = false;
-    let reboot_scheduled = if request.reboot {
-        if request.dry_run {
+    let reboot_scheduled = if request.reboot && request.dry_run {
+        applied_steps.push(
+            "Dry run: se programaria reboot del host 3s despues de terminar la actualizacion."
+                .to_string(),
+        );
+        if request.wait {
             applied_steps.push(
-                "Dry run: se programaria reboot del host 3s despues de terminar la actualizacion."
+                "Dry run: se esperaria a que el host vuelva y se validaria kernel y control-plane."
                     .to_string(),
             );
-            if request.wait {
-                applied_steps.push(
-                    "Dry run: se esperaria a que el host vuelva y se validaria kernel y control-plane."
-                        .to_string(),
-                );
-            }
-            false
-        } else {
-            let boot_previo = exec_trim(&ssh, BOOT_ID_COMANDO).await?;
-            schedule_reboot(&ssh).await?;
-            applied_steps.push(
-                "Reboot programado en background con retraso corto para liberar la sesion SSH."
-                    .to_string(),
-            );
-            if request.wait {
-                let limite = Instant::now() + Duration::from_secs(ESPERA_REINICIO_SECS);
-                ssh = esperar_reinicio(vps, &boot_previo, limite).await?;
-                esperar_control_plane(&ssh, limite).await?;
-                (running_kernel, installed_kernel, pendiente_reinicio) =
-                    estado_kernel(&ssh).await?;
-                if pendiente_reinicio {
-                    return Err(CoolifyError::Validation(format!(
-                        "Tras el reinicio sigue pendiente un reboot (kernel en ejecucion {running_kernel}, instalado {installed_kernel}); revisa el host antes de repetir"
-                    )));
-                }
-                reboot_completed = true;
-                applied_steps.push(
-                    "Host de vuelta tras el reinicio: kernel al dia y contenedores del control-plane arriba."
-                        .to_string(),
-                );
-            }
-            true
         }
+        false
+    } else if request.reboot {
+        let boot_previo = exec_trim(&ssh, BOOT_ID_COMANDO).await?;
+        schedule_reboot(&ssh).await?;
+        applied_steps.push(
+            "Reboot programado en background con retraso corto para liberar la sesion SSH."
+                .to_string(),
+        );
+        if request.wait {
+            let limite = Instant::now() + Duration::from_secs(ESPERA_REINICIO_SECS);
+            ssh = esperar_reinicio(vps, &boot_previo, limite).await?;
+            esperar_control_plane(&ssh, limite).await?;
+            (running_kernel, installed_kernel, pendiente_reinicio) = estado_kernel(&ssh).await?;
+            if pendiente_reinicio {
+                return Err(CoolifyError::Validation(format!(
+                    "Tras el reinicio sigue pendiente un reboot (kernel en ejecucion {running_kernel}, instalado {installed_kernel}); revisa el host antes de repetir"
+                )));
+            }
+            reboot_completed = true;
+            applied_steps.push(
+                "Host de vuelta tras el reinicio: kernel al dia y contenedores del control-plane arriba."
+                    .to_string(),
+            );
+        }
+        true
     } else {
         false
     };

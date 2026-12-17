@@ -187,8 +187,9 @@ async fn ensure_audio_cors_htaccess(ssh: &SshClient, container_id: &str) {
         marker = CORS_AUDIO_MARKER
     );
 
+    const BASH_C: &str = "bash -c ";
     let cors_b64 = base64_encode(&cors_block);
-    let cmd = format!("bash -c 'echo {cors_b64} | base64 -d >> {htaccess}'");
+    let cmd = format!("{BASH_C}'echo {cors_b64} | base64 -d >> {htaccess}'");
 
     if let Ok(r) = docker::docker_exec(ssh, container_id, &cmd).await {
         if r.success() {
@@ -319,24 +320,19 @@ async fn ensure_wp_cron_disabled(ssh: &SshClient, container_id: &str) {
     )
     .await;
 
-    match check {
-        Ok(r) if r.stdout.trim() == "existe" => {
-            tracing::info!("DISABLE_WP_CRON ya configurado en wp-config.php");
-        }
-        _ => {
-            /* Insertar antes de la linea "That's all" o al final del bloque de defines */
-            let cmd = format!(
-                r#"sed -i "/\/\* That's all/i define( 'DISABLE_WP_CRON', true );" {wp_config} || \
-                   sed -i "/table_prefix/a define( 'DISABLE_WP_CRON', true );" {wp_config}"#,
-            );
-            let result = docker::docker_exec(ssh, container_id, &cmd).await;
-            match result {
-                Ok(r) if r.success() => {
-                    tracing::info!("DISABLE_WP_CRON agregado a wp-config.php");
-                }
-                Ok(r) => tracing::warn!("Error agregando DISABLE_WP_CRON: {}", r.stderr),
-                Err(e) => tracing::warn!("Error agregando DISABLE_WP_CRON: {e}"),
-            }
-        }
+    if matches!(&check, Ok(r) if r.stdout.trim() == "existe") {
+        tracing::info!("DISABLE_WP_CRON ya configurado en wp-config.php");
+        return;
+    }
+    /* Insertar antes de la linea "That's all" o al final del bloque de defines */
+    let cmd = format!(
+        r#"sed -i "/\/\* That's all/i define( 'DISABLE_WP_CRON', true );" {wp_config} || \
+           sed -i "/table_prefix/a define( 'DISABLE_WP_CRON', true );" {wp_config}"#,
+    );
+    let result = docker::docker_exec(ssh, container_id, &cmd).await;
+    match result {
+        Ok(r) if r.success() => tracing::info!("DISABLE_WP_CRON agregado a wp-config.php"),
+        Ok(r) => tracing::warn!("Error agregando DISABLE_WP_CRON: {}", r.stderr),
+        Err(e) => tracing::warn!("Error agregando DISABLE_WP_CRON: {e}"),
     }
 }

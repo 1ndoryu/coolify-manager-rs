@@ -218,26 +218,28 @@ pub(crate) async fn wait_for_health(
     let mut network_recreate_attempted = false;
 
     while std::time::Instant::now() < deadline {
-        match health_manager::run_site_health_check(settings, site, ssh).await {
+        let intento = health_manager::run_site_health_check(settings, site, ssh).await;
+        let report = match intento {
             Ok(report) if report.healthy() => return Ok(report),
-            Ok(report) => {
-                if !network_recreate_attempted && is_rust_network_probe_failure(&report) {
-                    network_recreate_attempted = true;
-                    tracing::warn!(
-                        "Rust network probe fallo; recreando {compose_service} sin build una vez"
-                    );
-                    recover_rust_network_probe_failure(ssh, service_dir, compose_service, site)
-                        .await?;
-                    tokio::time::sleep(std::time::Duration::from_secs(8)).await;
-                    continue;
-                }
-                let remaining = (deadline - std::time::Instant::now()).as_secs();
-                tracing::debug!("Health check no paso aun, {remaining}s restantes");
-            }
+            Ok(report) => report,
             Err(e) => {
                 tracing::debug!("Health check error: {e}, reintentando...");
+                tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                continue;
             }
+        };
+        if !network_recreate_attempted && is_rust_network_probe_failure(&report) {
+            network_recreate_attempted = true;
+            tracing::warn!(
+                "Rust network probe fallo; recreando {compose_service} sin build una vez"
+            );
+            recover_rust_network_probe_failure(ssh, service_dir, compose_service, site)
+                .await?;
+            tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+            continue;
         }
+        let remaining = (deadline - std::time::Instant::now()).as_secs();
+        tracing::debug!("Health check no paso aun, {remaining}s restantes");
         tokio::time::sleep(std::time::Duration::from_secs(5)).await;
     }
 

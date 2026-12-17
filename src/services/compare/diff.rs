@@ -88,10 +88,7 @@ pub async fn extract_rows(
             );
             let res = ssh.execute(&cmd).await?;
             if !res.success() {
-                return Err(CoolifyError::Docker {
-                    exit_code: res.exit_code,
-                    stderr: res.stderr.trim().to_string(),
-                });
+                return Err(error_docker(res.exit_code, res.stderr.trim()));
             }
             Ok(res
                 .stdout
@@ -160,6 +157,10 @@ pub async fn compare_table(
     })
 }
 
+
+fn error_docker(exit_code: i32, stderr: &str) -> CoolifyError {
+    CoolifyError::Docker { exit_code, stderr: stderr.to_string() }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

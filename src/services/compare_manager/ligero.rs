@@ -110,16 +110,14 @@ async fn comparar_ligero_contra(
                 let comparable = !info.comparable_columns().is_empty();
                 let igual =
                     comparable && d1.hash.is_some() && d2.hash.is_some() && d1.hash == d2.hash;
-                diffs.push(TableDiff {
-                    table: t.clone(),
-                    rows_vivo: d1.row_count,
-                    rows_otro: d2.row_count,
-                    solo_en_vivo: Vec::new(),
-                    solo_en_otro: Vec::new(),
-                    diffs: if igual { 0 } else { 1 },
-                    not_comparable: !comparable,
-                    vector_ignored: info.has_vector(),
-                });
+                diffs.push(diff_ligero(
+                    t.clone(),
+                    d1.row_count,
+                    d2.row_count,
+                    igual,
+                    comparable,
+                    info.has_vector(),
+                ));
             }
             None => solo_vivo.push(t.clone()),
         }
@@ -226,4 +224,24 @@ pub fn _build_light_report(
         solo_vivo_tables: &solo_vivo,
         solo_otro_tables: &[],
     })
+}
+
+fn diff_ligero(
+    tabla: String,
+    rows_vivo: i64,
+    rows_otro: i64,
+    igual: bool,
+    comparable: bool,
+    vector: bool,
+) -> TableDiff {
+    TableDiff {
+        table: tabla,
+        rows_vivo,
+        rows_otro,
+        solo_en_vivo: Vec::new(),
+        solo_en_otro: Vec::new(),
+        diffs: if igual { 0 } else { 1 },
+        not_comparable: !comparable,
+        vector_ignored: vector,
+    }
 }

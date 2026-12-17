@@ -12,7 +12,7 @@ pub(super) async fn dispatch_host_ops(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::OptimizeHost {
+        Command::OptimizeHost(crate::cli::OptimizeHostArgs {
             target,
             swap_gb,
             swappiness,
@@ -23,7 +23,7 @@ pub(super) async fn dispatch_host_ops(
             dry_run,
             samples,
             interval_seconds,
-        } => {
+        }) => {
             commands::optimize_host::execute(&commands::optimize_host::ParamsOptimizeHost {
                 config_path,
                 target_name: target.as_deref(),
@@ -39,14 +39,14 @@ pub(super) async fn dispatch_host_ops(
             })
             .await
         }
-        Command::MaintainHost {
+        Command::MaintainHost(crate::cli::MaintainHostArgs {
             target,
             reboot,
             wait,
             dry_run,
             check,
             ..
-        } => {
+        }) => {
             commands::maintain_host::execute(
                 config_path,
                 target.as_deref(),
@@ -57,12 +57,12 @@ pub(super) async fn dispatch_host_ops(
             )
             .await
         }
-        Command::CheckMaintenanceWindow {
+        Command::CheckMaintenanceWindow(crate::cli::CheckMaintenanceWindowArgs {
             target,
             apply,
             dry_run,
             force_evaluate,
-        } => {
+        }) => {
             commands::check_maintenance_window::execute(
                 config_path,
                 target.as_deref(),
@@ -72,11 +72,11 @@ pub(super) async fn dispatch_host_ops(
             )
             .await
         }
-        Command::ScheduleMaintenance {
+        Command::ScheduleMaintenance(crate::cli::ScheduleMaintenanceArgs {
             target,
             dry_run,
             remove,
-        } => commands::schedule_maintenance::execute(config_path, &target, dry_run, remove).await,
+        }) => commands::schedule_maintenance::execute(config_path, &target, dry_run, remove).await,
         _ => unreachable!("grupo host ops invalido"),
     }
 }

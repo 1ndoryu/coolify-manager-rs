@@ -92,33 +92,45 @@ export function obtenerAuditoriaDemo(target = "default"): RespuestaAuditoria {
     };
 }
 
+interface SitioDemoMetrica {
+    name: string;
+    target: string;
+    stack_uuid: string;
+    template: string;
+}
+
+function metricaDemo(sitio: SitioDemoMetrica, index: number, generatedAt: string) {
+    const esCap = sitio.name === "cap";
+    const cpu = esCap ? 0 : Number((0.8 + index * 0.37).toFixed(2));
+    const used = esCap ? 0 : (220 + index * 38) * 1024 * 1024;
+    const limit = esCap ? 0 : 1024 * 1024 * 1024;
+    const memoriaPct = limit > 0 ? (used / limit) * 100 : 0;
+    const contenedor = {
+        name: `${sitio.stack_uuid}_${sitio.template === "Rust" ? "app" : "wordpress"}`,
+        cpu_percent: cpu,
+        memory_usage: `${Math.round(used / 1024 / 1024)}MiB / 1GiB`,
+        memory_percent: memoriaPct,
+        memory_used_bytes: used,
+        memory_limit_bytes: limit,
+    };
+    return {
+        site_name: sitio.name,
+        target: sitio.target,
+        status: esCap ? "sin-contenedores" : "running",
+        total_cpu_percent: cpu,
+        memory_used_bytes: used,
+        memory_limit_bytes: limit,
+        memory_percent: memoriaPct,
+        containers: esCap ? [] : [contenedor],
+        updated_at: generatedAt,
+    };
+}
+
 export function obtenerMetricasDemo(): RespuestaMetricasDespliegue {
     const generatedAt = new Date().toISOString();
     return {
         generated_at: generatedAt,
-        metrics: respuestaSitiosDemo.sites.map((sitio, index) => {
-            const cpu = sitio.name === "cap" ? 0 : Number((0.8 + index * 0.37).toFixed(2));
-            const used = sitio.name === "cap" ? 0 : (220 + index * 38) * 1024 * 1024;
-            const limit = sitio.name === "cap" ? 0 : 1024 * 1024 * 1024;
-            return {
-                site_name: sitio.name,
-                target: sitio.target,
-                status: sitio.name === "cap" ? "sin-contenedores" : "running",
-                total_cpu_percent: cpu,
-                memory_used_bytes: used,
-                memory_limit_bytes: limit,
-                memory_percent: limit > 0 ? (used / limit) * 100 : 0,
-                containers: sitio.name === "cap" ? [] : [{
-                    name: `${sitio.stack_uuid}_${sitio.template === "Rust" ? "app" : "wordpress"}`,
-                    cpu_percent: cpu,
-                    memory_usage: `${Math.round(used / 1024 / 1024)}MiB / 1GiB`,
-                    memory_percent: limit > 0 ? (used / limit) * 100 : 0,
-                    memory_used_bytes: used,
-                    memory_limit_bytes: limit,
-                }],
-                updated_at: generatedAt,
-            };
-        }),
+        metrics: respuestaSitiosDemo.sites.map((sitio, index) => metricaDemo(sitio, index, generatedAt)),
     };
 }
 

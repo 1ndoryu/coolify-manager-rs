@@ -28,7 +28,17 @@ const cargoCleanIntervalSeconds = Number(process.env.GLORY_CARGO_CLEAN_INTERVAL_
 const requestedApiUrl = new URL(process.env.VITE_COOLIFY_MANAGER_API_URL ?? "http://127.0.0.1:8787");
 
 const children = [];
+const MAX_HIJOS = 32;
 let shuttingDown = false;
+
+function registrarHijo(child) {
+  if (children.length >= MAX_HIJOS) {
+    child?.kill?.();
+    return child;
+  }
+  registrarHijo(child);
+  return child;
+}
 
 function portDisponible(host, port) {
   return new Promise((resolve) => {
@@ -69,7 +79,7 @@ function spawnPortable(command, args, env) {
 function start(label, command, args, env) {
   const child = spawnPortable(command, args, env);
 
-  children.push(child);
+  registrarHijo(child);
   child.on("error", (error) => {
     if (shuttingDown) return;
     console.error(`[dev-web] ${label} no pudo iniciar: ${error.message}`);
@@ -147,7 +157,9 @@ function ensureGuiDeps() {
     try {
       const saved = JSON.parse(readFileSync(guiInstallMarker, "utf8"));
       if (saved.packageJson === fp.packageJson && saved.packageLock === fp.packageLock) return;
-    } catch { /* no-op */ }
+    } catch (error) {
+      console.warn("[dev-web] No se pudo leer el marcador de instalacion:", error);
+    }
   }
   console.log("[dev-web] Dependencias GUI desfasadas; ejecutando npm install...");
   /* En Windows los archivos .cmd no se pueden spawn directamente sin shell;
@@ -183,7 +195,7 @@ function spawnCargoTargetWatcher(env, activeTargetDir) {
     { cwd: projectRoot, env, stdio: "ignore" },
   );
   child.on("error", () => { /* watcher opcional; no bloquea */ });
-  children.push(child);
+  registrarHijo(child);
 }
 
 ensureGuiDeps();

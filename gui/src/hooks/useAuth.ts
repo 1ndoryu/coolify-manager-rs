@@ -1,14 +1,9 @@
-/*
- * [125A-3] Hook de autenticación para la consola operativa.
- * Token en memoria (no localStorage): se pierde al cerrar la pestaña — intencional para seguridad.
- * LOCAL_MODE: si el backend reporta local_mode=true, se autentica sin token.
- * Gotcha: al refrescar la página, el usuario necesita volver a hacer login (excepto LOCAL_MODE).
- */
-
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiLocalUrl, setAuthToken } from "../servicios/clienteCoolify";
 
-interface EstadoAuth {
+const TIEMPO_LIMITE_MS = 10_000;
+
+export interface EstadoAuth {
     autenticado: boolean;
     email: string | null;
     token: string | null;
@@ -22,53 +17,69 @@ export interface HookAuth extends EstadoAuth {
     logout: () => Promise<void>;
 }
 
-/* Token privado en módulo — compartido entre hook y clienteCoolify sin localStorage */
 let tokenEnMemoria: string | null = null;
 
-function getTokenMemoria(): string | null {
-    return tokenEnMemoria;
+function usarToken(token: string | null): void {
+    tokenEnMemoria = token;
+    setAuthToken(token);
 }
 
-function setTokenMemoria(t: string | null): void {
-    tokenEnMemoria = t;
-    setAuthToken(t);
-}
-
-export function useAuth(): HookAuth {
-    const [estado, setEstado] = useState<EstadoAuth>({
+function estadoBase(extra: Partial<EstadoAuth> = {}): EstadoAuth {
+    return {
         autenticado: false,
         email: null,
         token: null,
         localMode: false,
-        cargando: true,
+        cargando: false,
         error: null,
+        ...extra,
+    };
+}
+
+function cabeceras(token: string | null): Record<string, string> {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (token) headers["authorization"] = `Bearer ${token}`;
+    return headers;
+}
+
+interface RespuestaSesion {
+    email: string;
+    local_mode: boolean;
+}
+
+async function consultarSesion(token: string | null): Promise<RespuestaSesion | null> {
+    const resp = await fetch(`${apiLocalUrl()}/api/auth/me`, {
+        headers: cabeceras(token),
+        signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
     });
+    if (!resp.ok) return null;
+    return await (resp.json() as Promise<RespuestaSesion>);
+}
+
+async function pedirLogin(email: string, password: string): Promise<{ token: string; email: string } | { error: string }> {
+    const resp = await fetch(`${apiLocalUrl()}/api/auth/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
+    });
+    if (resp.ok) return await (resp.json() as Promise<{ token: string; email: string }>);
+    const err = await (resp.json() as Promise<{ error?: string }>);
+    return { error: err.error ?? "Error desconocido" };
+}
+
+export function useAuth(): HookAuth {
+    const [estado, setEstado] = useState<EstadoAuth>(estadoBase({ cargando: true }));
 
     const verificarSesion = useCallback(async () => {
-        const headers: Record<string, string> = { "content-type": "application/json" };
-        const t = getTokenMemoria();
-        if (t) headers["authorization"] = `Bearer ${t}`;
-
-        try {
-            const resp = await fetch(`${apiLocalUrl()}/api/auth/me`, { headers });
-            if (resp.ok) {
-                const data = await resp.json() as { email: string; local_mode: boolean };
-                setEstado({
-                    autenticado: true,
-                    email: data.email,
-                    token: t,
-                    localMode: data.local_mode,
-                    cargando: false,
-                    error: null,
-                });
-            } else {
-                setTokenMemoria(null);
-                setEstado(s => ({ ...s, autenticado: false, email: null, token: null, cargando: false }));
-            }
-        } catch {
-            setTokenMemoria(null);
-            setEstado(s => ({ ...s, autenticado: false, email: null, token: null, cargando: false }));
+        const token = tokenEnMemoria;
+        const data = await consultarSesion(token);
+        if (!data) {
+            usarToken(null);
+            setEstado(estadoBase());
+            return;
         }
+        setEstado(estadoBase({ autenticado: true, email: data.email, token, localMode: data.local_mode }));
     }, []);
 
     useEffect(() => {
@@ -76,62 +87,26 @@ export function useAuth(): HookAuth {
     }, [verificarSesion]);
 
     const login = useCallback(async (email: string, password: string): Promise<boolean> => {
-        setEstado(s => ({ ...s, cargando: true, error: null }));
-        try {
-            const resp = await fetch(`${apiLocalUrl()}/api/auth/login`, {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ email, password }),
-            });
-            if (resp.ok) {
-                const data = await resp.json() as { token: string; email: string };
-                setTokenMemoria(data.token);
-                setEstado({
-                    autenticado: true,
-                    email: data.email,
-                    token: data.token,
-                    localMode: false,
-                    cargando: false,
-                    error: null,
-                });
-                return true;
-            } else {
-                const err = await resp.json() as { error?: string };
-                setEstado(s => ({
-                    ...s,
-                    cargando: false,
-                    error: err.error ?? "Error desconocido",
-                }));
-                return false;
-            }
-        } catch {
-            setEstado(s => ({
-                ...s,
-                cargando: false,
-                error: "No se pudo conectar al servidor",
-            }));
+        setEstado((actual) => ({ ...actual, cargando: true, error: null }));
+        const resultado = await pedirLogin(email, password);
+        if ("error" in resultado) {
+            setEstado((actual) => ({ ...actual, cargando: false, error: resultado.error }));
             return false;
         }
+        usarToken(resultado.token);
+        setEstado(estadoBase({ autenticado: true, email: resultado.email, token: resultado.token }));
+        return true;
     }, []);
 
     const logout = useCallback(async () => {
-        try {
-            const headers: Record<string, string> = { "content-type": "application/json" };
-            const t = getTokenMemoria();
-            if (t) headers["authorization"] = `Bearer ${t}`;
-            await fetch(`${apiLocalUrl()}/api/auth/logout`, { method: "POST", headers });
-        } catch {
-            /* ignorar errores de logout: el token local se limpia de todas formas */
-        }
-        setTokenMemoria(null);
-        setEstado({
-            autenticado: false,
-            email: null,
-            token: null,
-            localMode: false,
-            cargando: false,
-            error: null,
-        });
+        const token = tokenEnMemoria;
+        await fetch(`${apiLocalUrl()}/api/auth/logout`, {
+            method: "POST",
+            headers: cabeceras(token),
+            signal: AbortSignal.timeout(TIEMPO_LIMITE_MS),
+        }).catch((error: unknown) => console.warn("[auth] Error al cerrar sesión:", error));
+        usarToken(null);
+        setEstado(estadoBase());
     }, []);
 
     return { ...estado, login, logout };

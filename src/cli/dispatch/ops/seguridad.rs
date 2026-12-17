@@ -12,17 +12,17 @@ pub(super) async fn dispatch_security_ops(
     config_path: &Path,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
-        Command::HardenSsh {
+        Command::HardenSsh(crate::cli::HardenSshArgs {
             target,
             dry_run,
             apply,
-        } => commands::harden_ssh::execute(config_path, &target, dry_run, apply).await,
-        Command::EnforceHostSecurity {
+        }) => commands::harden_ssh::execute(config_path, &target, dry_run, apply).await,
+        Command::EnforceHostSecurity(crate::cli::EnforceHostSecurityArgs {
             target,
             dry_run,
             apply,
-        } => commands::enforce_host_security::execute(config_path, &target, dry_run, apply).await,
-        Command::Tailscale {
+        }) => commands::enforce_host_security::execute(config_path, &target, dry_run, apply).await,
+        Command::Tailscale(crate::cli::TailscaleArgs {
             target,
             auth_key,
             auth_key_env,
@@ -33,7 +33,7 @@ pub(super) async fn dispatch_security_ops(
             probe_url,
             probe_method,
             probe_body,
-        } => {
+        }) => {
             commands::tailscale::execute(&commands::tailscale::ParamsTailscale {
                 config_path,
                 target_name: target.as_deref(),

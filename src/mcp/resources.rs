@@ -43,50 +43,23 @@ pub async fn read_resource(uri: &str) -> std::result::Result<String, CoolifyErro
     let config_path = Settings::resolve_config_path(None);
 
     match uri {
-        "coolify://config" => {
-            let settings = Settings::load(&config_path)?;
-            /* Sanitizar: no exponer tokens ni passwords */
-            let safe = serde_json::json!({
-                "vps": {
-                    "ip": settings.vps.ip,
-                    "user": settings.vps.user
-                },
-                "coolify": {
-                    "baseUrl": settings.coolify.base_url,
-                    "serverUuid": settings.coolify.server_uuid,
-                    "projectUuid": settings.coolify.project_uuid,
-                    "environmentName": settings.coolify.environment_name,
-                    "apiToken": "***"
-                },
-                "wordpress": {
-                    "dbUser": settings.wordpress.db_user,
-                    "dbPassword": "***",
-                    "defaultAdminEmail": settings.wordpress.default_admin_email
-                },
-                "glory": settings.glory,
-                "totalSitios": settings.sitios.len(),
-                "totalMinecraft": settings.minecraft.len()
-            });
-            Ok(serde_json::to_string_pretty(&safe).unwrap_or_default())
-        }
+        "coolify://config" => recurso_config(&config_path),
 
         "coolify://sites" => {
             let settings = Settings::load(&config_path)?;
             let sites: Vec<Value> = settings
                 .sitios
                 .iter()
-                .map(|s| {
-                    serde_json::json!({
-                        "nombre": s.nombre,
-                        "dominio": s.dominio,
-                        "stackUuid": s.stack_uuid,
-                        "gloryBranch": s.glory_branch,
-                        "libraryBranch": s.library_branch,
-                        "themeName": s.theme_name,
-                        "skipReact": s.skip_react,
-                        "template": s.template.to_string()
-                    })
-                })
+                .map(|s| serde_json::json!({
+                    "nombre": s.nombre,
+                    "dominio": s.dominio,
+                    "stackUuid": s.stack_uuid,
+                    "gloryBranch": s.glory_branch,
+                    "libraryBranch": s.library_branch,
+                    "themeName": s.theme_name,
+                    "skipReact": s.skip_react,
+                    "template": s.template.to_string()
+                }))
                 .collect();
             Ok(serde_json::to_string_pretty(&sites).unwrap_or_default())
         }
@@ -96,15 +69,13 @@ pub async fn read_resource(uri: &str) -> std::result::Result<String, CoolifyErro
             let servers: Vec<Value> = settings
                 .minecraft
                 .iter()
-                .map(|m| {
-                    serde_json::json!({
-                        "serverName": m.server_name,
-                        "stackUuid": m.stack_uuid,
-                        "memory": m.memory,
-                        "maxPlayers": m.max_players,
-                        "difficulty": m.difficulty
-                    })
-                })
+                .map(|m| serde_json::json!({
+                    "serverName": m.server_name,
+                    "stackUuid": m.stack_uuid,
+                    "memory": m.memory,
+                    "maxPlayers": m.max_players,
+                    "difficulty": m.difficulty
+                }))
                 .collect();
             Ok(serde_json::to_string_pretty(&servers).unwrap_or_default())
         }
@@ -120,12 +91,7 @@ pub async fn read_resource(uri: &str) -> std::result::Result<String, CoolifyErro
                     .into_iter()
                     .flatten()
                     .filter_map(|e| e.ok())
-                    .filter(|e| {
-                        e.path()
-                            .extension()
-                            .map(|ext| ext == "yaml" || ext == "yml")
-                            .unwrap_or(false)
-                    })
+                    .filter(|e| matches!(e.path().extension().and_then(|ext| ext.to_str()), Some("yaml" | "yml")))
                     .filter_map(|e| e.file_name().into_string().ok())
                     .collect()
             } else {
@@ -139,4 +105,31 @@ pub async fn read_resource(uri: &str) -> std::result::Result<String, CoolifyErro
             "Recurso desconocido: {uri}"
         ))),
     }
+}
+
+fn recurso_config(config_path: &std::path::Path) -> std::result::Result<String, CoolifyError> {
+    let settings = Settings::load(config_path)?;
+    /* Sanitizar: no exponer tokens ni passwords */
+    let safe = serde_json::json!({
+        "vps": {
+            "ip": settings.vps.ip,
+            "user": settings.vps.user
+        },
+        "coolify": {
+            "baseUrl": settings.coolify.base_url,
+            "serverUuid": settings.coolify.server_uuid,
+            "projectUuid": settings.coolify.project_uuid,
+            "environmentName": settings.coolify.environment_name,
+            "apiToken": "***"
+        },
+        "wordpress": {
+            "dbUser": settings.wordpress.db_user,
+            "dbPassword": "***",
+            "defaultAdminEmail": settings.wordpress.default_admin_email
+        },
+        "glory": settings.glory,
+        "totalSitios": settings.sitios.len(),
+        "totalMinecraft": settings.minecraft.len()
+    });
+    Ok(serde_json::to_string_pretty(&safe).unwrap_or_default())
 }

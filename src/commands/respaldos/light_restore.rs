@@ -46,7 +46,7 @@ pub async fn execute(
         println!("Access user: {access_user}");
     }
     if let Some(access_password) = report.access_password {
-        println!("Access password: {access_password}");
+        println!("Clave de acceso: {} caracteres (oculta)", access_password.len());
     }
     for note in report.notes {
         println!("- {note}");

@@ -93,35 +93,33 @@ pub async fn execute(
         let api = CoolifyApiClient::new(&target.coolify)?;
         tracing::info!("Reiniciando '{}'...", site.nombre);
 
-        match api.restart_service(uuid).await {
-            Ok(()) => {
-                /* [310A-1] La API responde 202 en cuanto Coolify acepta la orden; el
-                 * restart real corre despues y puede fallar (2026-10-18: CoolifyTask
-                 * FAIL 4 s despues y el servicio quedo sin contenedores). No se
-                 * afirma exito: se dice lo que se sabe y como confirmarlo. */
-                println!(
-                    "'{}': orden de reinicio aceptada por Coolify; esperando a que el contenedor arranque...",
-                    site.nombre
-                );
-                /* [M1] La API responde 202 y el reinicio real sigue en segundo plano: se espera
-                 * al contenedor con `docker ps` y se pasa el health gate antes de dar por bueno. */
-                let mut ssh = SshClient::from_vps(&target.vps);
-                ssh.connect().await?;
-                espera_arranque::esperar_contenedores_arriba(&ssh, uuid, Duration::from_secs(espera_arranque::ESPERA_SECS)).await?;
-                health_manager::assert_site_healthy(&settings, site, &ssh).await?;
-                println!("'{}': reiniciado y sano (contenedor arriba y health OK).", site.nombre);
-
-                /* [124A-IMAGE404] Coolify puede reescribir compose con named volumes.
-                 * Para templates Rust, forzar bind mount y reiniciar con compose correcto. */
-                if matches!(site.template, crate::domain::StackTemplate::Rust) {
-                    forzar_bind_mount_rust(&target.vps, site, uuid).await?;
-                }
-            }
-            Err(e) => {
-                tracing::error!("Error reiniciando '{}': {e}", site.nombre);
-                println!("Error reiniciando '{}': {e}", site.nombre);
-            }
+        if let Err(e) = api.restart_service(uuid).await {
+            tracing::error!("Error reiniciando '{}': {e}", site.nombre);
+            println!("Error reiniciando '{}': {e}", site.nombre);
+            continue;
         }
+            /* [310A-1] La API responde 202 en cuanto Coolify acepta la orden; el
+             * restart real corre despues y puede fallar (2026-10-18: CoolifyTask
+             * FAIL 4 s despues y el servicio quedo sin contenedores). No se
+             * afirma exito: se dice lo que se sabe y como confirmarlo. */
+            println!(
+                "'{}': orden de reinicio aceptada por Coolify; esperando a que el contenedor arranque...",
+                site.nombre
+            );
+            /* [M1] La API responde 202 y el reinicio real sigue en segundo plano: se espera
+             * al contenedor con `docker ps` y se pasa el health gate antes de dar por bueno. */
+            let mut ssh = SshClient::from_vps(&target.vps);
+            ssh.connect().await?;
+            espera_arranque::esperar_contenedores_arriba(&ssh, uuid, Duration::from_secs(espera_arranque::ESPERA_SECS)).await?;
+            health_manager::assert_site_healthy(&settings, site, &ssh).await?;
+            println!("'{}': reiniciado y sano (contenedor arriba y health OK).", site.nombre);
+
+            /* [124A-IMAGE404] Coolify puede reescribir compose con named volumes.
+             * Para templates Rust, forzar bind mount y reiniciar con compose correcto. */
+            if matches!(site.template, crate::domain::StackTemplate::Rust) {
+                forzar_bind_mount_rust(&target.vps, site, uuid).await?;
+            }
+        
     }
 
     Ok(())

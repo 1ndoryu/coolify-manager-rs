@@ -23,6 +23,13 @@ pub struct TableDigest {
     pub not_comparable_light: bool,
 }
 
+fn error_docker(exit_code: i32, stderr: &str) -> CoolifyError {
+    CoolifyError::Docker {
+        exit_code,
+        stderr: stderr.trim().to_string(),
+    }
+}
+
 /// Cuenta las filas de una tabla.
 pub async fn count_rows(lado: &LadoDb<'_>, table: &str) -> std::result::Result<i64, CoolifyError> {
     let LadoDb {
@@ -49,10 +56,7 @@ pub async fn count_rows(lado: &LadoDb<'_>, table: &str) -> std::result::Result<i
             );
             let res = ssh.execute(&cmd).await?;
             if !res.success() {
-                return Err(CoolifyError::Docker {
-                    exit_code: res.exit_code,
-                    stderr: res.stderr.trim().to_string(),
-                });
+                return Err(error_docker(res.exit_code, &res.stderr));
             }
             res.stdout
                 .trim()
@@ -96,17 +100,8 @@ pub async fn table_hash(
             let sql = format!(
                 "SELECT md5(string_agg(r::text, E'\\n' ORDER BY r)) FROM (SELECT row_to_json(t)::text AS r FROM (SELECT {cols} FROM {table}) t) s"
             );
-            match pg_utils::run_pg_query(ssh, container, db_user, db_name, &sql).await {
-                Ok(out) => {
-                    let h = out.trim().to_string();
-                    Ok(if h.is_empty() || h == "NULL" {
-                        None
-                    } else {
-                        Some(h)
-                    })
-                }
-                Err(_) => Ok(None),
-            }
+            let resultado = pg_utils::run_pg_query(ssh, container, db_user, db_name, &sql).await;
+            Ok(resultado.ok().and_then(|out| hash_o_nulo(out.trim())))
         }
         DbEngine::MariaDb => {
             let pw = db_password.map(|s| s.expose_secret()).unwrap_or_default();
@@ -167,6 +162,10 @@ pub async fn digest_all(
     Ok(out)
 }
 
+
+fn hash_o_nulo(h: &str) -> Option<String> {
+    if h.is_empty() || h == "NULL" { None } else { Some(h.to_string()) }
+}
 #[cfg(test)]
 mod tests {
     #[test]

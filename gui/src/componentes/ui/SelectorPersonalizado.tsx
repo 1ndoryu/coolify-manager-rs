@@ -17,6 +17,53 @@ interface SelectorPersonalizadoProps {
     onCambiar: (valor: string) => void;
 }
 
+function OpcionItem({
+    opcion,
+    activa,
+    onElegir,
+}: {
+    opcion: OpcionSelector;
+    activa: boolean;
+    onElegir: (valor: string) => void;
+}) {
+    return (
+        <button
+            className="selectorPersonalizadoOpcion menuContextualItem"
+            type="button"
+            role="option"
+            aria-selected={activa}
+            onClick={() => onElegir(opcion.valor)}
+        >
+            <span className="selectorPersonalizadoTexto">
+                <span>{opcion.etiqueta}</span>
+                {opcion.detalle && <small>{opcion.detalle}</small>}
+            </span>
+            {activa && <Check size={14} />}
+        </button>
+    );
+}
+
+function PanelOpciones({
+    etiqueta,
+    opciones,
+    valor,
+    onElegir,
+}: {
+    etiqueta: string;
+    opciones: OpcionSelector[];
+    valor: string;
+    onElegir: (valor: string) => void;
+}) {
+    return (
+        <div className="selectorPersonalizadoPanel menuContextualPanel" role="listbox" aria-label={etiqueta}>
+            {opciones.map((opcion) => (
+                <OpcionItem key={opcion.valor} opcion={opcion} activa={opcion.valor === valor} onElegir={onElegir} />
+            ))}
+            {opciones.length === 0 && <div className="selectorPersonalizadoVacio">Sin opciones</div>}
+        </div>
+    );
+}
+
 export function SelectorPersonalizado({ etiqueta, valor, opciones, placeholder = "Seleccionar", onCambiar }: SelectorPersonalizadoProps) {
     const contenedorRef = useRef<HTMLDivElement>(null);
     const [abierto, setAbierto] = useState(false);
@@ -43,6 +90,11 @@ export function SelectorPersonalizado({ etiqueta, valor, opciones, placeholder =
         };
     }, [abierto]);
 
+    function elegir(nuevoValor: string) {
+        onCambiar(nuevoValor);
+        setAbierto(false);
+    }
+
     return (
         <div className="selectorPersonalizado" ref={contenedorRef}>
             <button
@@ -60,28 +112,7 @@ export function SelectorPersonalizado({ etiqueta, valor, opciones, placeholder =
                 <ChevronDown size={14} />
             </button>
             {abierto && (
-                <div className="selectorPersonalizadoPanel menuContextualPanel" role="listbox" aria-label={etiqueta}>
-                    {opciones.map((opcion) => (
-                        <button
-                            key={opcion.valor}
-                            className="selectorPersonalizadoOpcion menuContextualItem"
-                            type="button"
-                            role="option"
-                            aria-selected={opcion.valor === valor}
-                            onClick={() => {
-                                onCambiar(opcion.valor);
-                                setAbierto(false);
-                            }}
-                        >
-                            <span className="selectorPersonalizadoTexto">
-                                <span>{opcion.etiqueta}</span>
-                                {opcion.detalle && <small>{opcion.detalle}</small>}
-                            </span>
-                            {opcion.valor === valor && <Check size={14} />}
-                        </button>
-                    ))}
-                    {opciones.length === 0 && <div className="selectorPersonalizadoVacio">Sin opciones</div>}
-                </div>
+                <PanelOpciones etiqueta={etiqueta} opciones={opciones} valor={valor} onElegir={elegir} />
             )}
         </div>
     );

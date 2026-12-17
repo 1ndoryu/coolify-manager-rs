@@ -92,12 +92,7 @@ async fn rollback_restaurar_compose(
              * ensure_postgres_auth_and_hostname() corrige a @postgres-{uuid}: y
              * alinea el password. Sin esto, la app no puede conectar a la BD. */
             if matches!(site.template, crate::domain::StackTemplate::Rust) {
-                eprintln!("   Corrigiendo hostname postgres en compose restaurado...");
-                if let Err(hostname_err) =
-                    ensure_postgres_auth_and_hostname(ssh, service_dir, stack_uuid).await
-                {
-                    eprintln!("   ⚠ Rollback: fix hostname falló: {}", hostname_err);
-                }
+                corregir_hostname_postgres(ssh, service_dir, stack_uuid).await;
             }
             Some(rollback_api)
         }
@@ -127,31 +122,30 @@ async fn rollback_intento_recreate(ctx: &CtxDeploy<'_>, ssh: &SshClient) -> bool
     let attempt1 = ssh.execute(&recreate_cmd).await;
 
     match &attempt1 {
-        Ok(r) if r.success() => {
-            eprintln!("   Contenedor recreado con compose anterior (--no-build).");
-            tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-            match wait_for_health(settings, site, ssh, service_dir, compose_service).await {
-                Ok(report) => {
-                    eprintln!("   ✅ Rollback exitoso! Sitio restaurado con versión anterior.");
-                    let _ = report;
-                    true
-                }
-                Err(rollback_err) => {
-                    eprintln!("   ⚠ Rollback health (--no-build): {}", rollback_err);
-                    false
-                }
-            }
-        }
+        Ok(r) if r.success() => {}
         Ok(r) => {
             eprintln!(
                 "   ⚠ Recreate --no-build fallo (exit {}): {}",
                 r.exit_code,
                 r.stderr.trim()
             );
-            false
+            return false;
         }
         Err(recreate_err) => {
             eprintln!("   ⚠ Recreate --no-build error: {}", recreate_err);
+            return false;
+        }
+    }
+    eprintln!("   Contenedor recreado con compose anterior (--no-build).");
+    tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+    match wait_for_health(settings, site, ssh, service_dir, compose_service).await {
+        Ok(report) => {
+            eprintln!("   ✅ Rollback exitoso! Sitio restaurado con versión anterior.");
+            let _ = report;
+            true
+        }
+        Err(rollback_err) => {
+            eprintln!("   ⚠ Rollback health (--no-build): {}", rollback_err);
             false
         }
     }
@@ -172,31 +166,30 @@ async fn rollback_intento_rebuild(ctx: &CtxDeploy<'_>, ssh: &SshClient) -> bool 
         service_dir, compose_service
     );
     match ssh.execute(&rebuild_cmd).await {
-        Ok(r) if r.success() => {
-            eprintln!("   Contenedor recreado con rebuild.");
-            tokio::time::sleep(std::time::Duration::from_secs(15)).await;
-            match wait_for_health(settings, site, ssh, service_dir, compose_service).await {
-                Ok(report) => {
-                    eprintln!("   ✅ Rollback exitoso (con rebuild)! Sitio restaurado.");
-                    let _ = report;
-                    true
-                }
-                Err(rb_err) => {
-                    eprintln!("   ⚠ Rollback health (rebuild): {}", rb_err);
-                    false
-                }
-            }
-        }
+        Ok(r) if r.success() => {}
         Ok(r) => {
             eprintln!(
                 "   ⚠ Rebuild fallo (exit {}): {}",
                 r.exit_code,
                 r.stderr.trim()
             );
-            false
+            return false;
         }
         Err(e2) => {
             eprintln!("   ⚠ Rebuild error: {}", e2);
+            return false;
+        }
+    }
+    eprintln!("   Contenedor recreado con rebuild.");
+    tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+    match wait_for_health(settings, site, ssh, service_dir, compose_service).await {
+        Ok(report) => {
+            eprintln!("   ✅ Rollback exitoso (con rebuild)! Sitio restaurado.");
+            let _ = report;
+            true
+        }
+        Err(rb_err) => {
+            eprintln!("   ⚠ Rollback health (rebuild): {}", rb_err);
             false
         }
     }
@@ -218,24 +211,31 @@ async fn rollback_intento_api(
     /* [incident-2026-07-21] R5: Intento 3 — deploy via Coolify API (último recurso) */
     eprintln!("   Intentando deploy via Coolify API (último recurso)...");
     match rollback_api.deploy_stack(stack_uuid).await {
-        Ok(_) => {
-            eprintln!("   Redeploy disparado via API. Esperando (60s)...");
-            tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-            match wait_for_health(settings, site, ssh, service_dir, compose_service).await {
-                Ok(report) => {
-                    eprintln!("   ✅ Rollback exitoso (redeploy API)! Sitio restaurado.");
-                    let _ = report;
-                    true
-                }
-                Err(rb_err) => {
-                    eprintln!("   ⚠ Rollback health (redeploy API): {}", rb_err);
-                    false
-                }
-            }
-        }
+        Ok(_) => {}
         Err(api_err) => {
             eprintln!("   ⚠ Redeploy API fallo: {}", api_err);
+            return false;
+        }
+    }
+    eprintln!("   Redeploy disparado via API. Esperando (60s)...");
+    tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+    match wait_for_health(settings, site, ssh, service_dir, compose_service).await {
+        Ok(report) => {
+            eprintln!("   ✅ Rollback exitoso (redeploy API)! Sitio restaurado.");
+            let _ = report;
+            true
+        }
+        Err(rb_err) => {
+            eprintln!("   ⚠ Rollback health (redeploy API): {}", rb_err);
             false
         }
+    }
+}
+
+async fn corregir_hostname_postgres(ssh: &SshClient, service_dir: &str, stack_uuid: &str) {
+    eprintln!("   Corrigiendo hostname postgres en compose restaurado...");
+    if let Err(hostname_err) = ensure_postgres_auth_and_hostname(ssh, service_dir, stack_uuid).await
+    {
+        eprintln!("   ⚠ Rollback: fix hostname falló: {}", hostname_err);
     }
 }

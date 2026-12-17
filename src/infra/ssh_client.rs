@@ -214,17 +214,11 @@ impl SshClient {
             })?;
 
             match msg {
-                Some(ChannelMsg::Data { data }) => {
-                    stdout.extend_from_slice(&data);
-                }
-                Some(ChannelMsg::ExtendedData { data, ext: 1 }) => {
-                    stderr.extend_from_slice(&data);
-                }
-                Some(ChannelMsg::ExitStatus { exit_status }) => {
-                    exit_code = exit_status as i32;
-                }
+                Some(ChannelMsg::Data { data }) => stdout.extend_from_slice(&data),
+                Some(ChannelMsg::ExtendedData { data, ext: 1 }) => stderr.extend_from_slice(&data),
+                Some(ChannelMsg::ExitStatus { exit_status }) => exit_code = exit_status as i32,
                 None => break,
-                _ => {}
+                _ => continue,
             }
         }
 
@@ -298,62 +292,26 @@ impl SshClient {
 
             /* Timeout absoluto */
             if elapsed >= timeout_secs {
+                /* Intentar leer ultimas lineas del log una vez mas */
+                let cola = self
+                    .execute(&format!("tail -5 {} 2>/dev/null", log_file))
+                    .await
+                    .map(|out| out.stdout.trim().to_string())
+                    .unwrap_or_else(|_| "(no se pudo leer log)".into());
                 return Err(CoolifyError::Validation(format!(
-                    "Timeout ({timeout_secs}s) esperando build. Ultimo log: {}",
-                    /* Intentar leer ultimas lineas del log una vez mas */
-                    match self
-                        .execute(&format!("tail -5 {} 2>/dev/null", log_file))
-                        .await
-                    {
-                        Ok(out) => out.stdout.trim().to_string(),
-                        Err(_) => "(no se pudo leer log)".into(),
-                    }
+                    "Timeout ({timeout_secs}s) esperando build. Ultimo log: {cola}"
                 )));
             }
 
             /* Intentar verificar el log. Si la sesion SSH murio, reconectar. */
-            let check = match self
-                .execute(&format!("tail -3 {} 2>/dev/null", log_file))
-                .await
-            {
-                Ok(output) => {
-                    consecutive_failures = 0;
-                    output
-                }
-                Err(e) => {
-                    consecutive_failures += 1;
-                    tracing::warn!(
-                        "SSH poll fallo ({consecutive_failures}/{MAX_CONSECUTIVE_FAILURES}): {e}"
-                    );
-
-                    if consecutive_failures >= MAX_CONSECUTIVE_FAILURES {
-                        return Err(CoolifyError::Validation(format!(
-                            "SSH perdido tras {consecutive_failures} intentos consecutivos durante build. \
-                             El proceso remoto puede seguir corriendo. Log: {log_file}\nError: {e}"
-                        )));
-                    }
-
-                    /* Intentar reconexion */
-                    if self.ensure_connected().await.is_err() {
-                        continue; /* Fallo la reconexion, reintentar en el proximo ciclo */
-                    }
-
-                    /* Sesion reconectada, reintentar check inmediatamente */
-                    match self
-                        .execute(&format!("tail -3 {} 2>/dev/null", log_file))
-                        .await
-                    {
-                        Ok(output) => {
-                            consecutive_failures = 0;
-                            output
-                        }
-                        Err(_) => {
-                            consecutive_failures += 1;
-                            continue;
-                        }
-                    }
-                }
-            };
+            let check = self.check_build_log(log_file, &mut consecutive_failures).await;
+            if check.is_err() && consecutive_failures >= MAX_CONSECUTIVE_FAILURES {
+                let error = check.err().unwrap_or(CoolifyError::Validation(format!(
+                    "SSH perdido durante build. Log: {log_file}"
+                )));
+                return Err(error);
+            }
+            let Ok(check) = check else { continue; };
 
             if check.stdout.contains("EXIT_CODE:") {
                 break;
@@ -393,6 +351,45 @@ impl SshClient {
     }
 
     /// Verifica si la conexion SSH esta activa.
+
+    async fn check_build_log(
+        &mut self,
+        log_file: &str,
+        failures: &mut u32,
+    ) -> std::result::Result<CommandOutput, CoolifyError> {
+        const MAX_FAILS: u32 = 5;
+        let primero = self.execute(&format!("tail -3 {} 2>/dev/null", log_file)).await;
+        if primero.is_ok() {
+            *failures = 0;
+            return Ok(primero.unwrap_or_else(|_| unreachable!("resultado ya verificado")));
+        }
+        let err = primero.err().map(|e| e.to_string()).unwrap_or_default();
+        *failures += 1;
+        tracing::warn!("SSH poll fallo ({}/{MAX_FAILS}): {err}", *failures);
+        if *failures >= MAX_FAILS {
+            return Err(CoolifyError::Validation(format!(
+                "SSH perdido tras {} intentos consecutivos durante build. El proceso remoto puede seguir corriendo. Log: {log_file}
+Error: {err}",
+                *failures
+            )));
+        }
+        if self.ensure_connected().await.is_err() {
+            return Err(CoolifyError::Validation(format!(
+                "No se pudo reconectar SSH durante build. Log: {log_file}"
+            )));
+        }
+        let segundo = self.execute(&format!("tail -3 {} 2>/dev/null", log_file)).await;
+        if segundo.is_ok() {
+            *failures = 0;
+            return Ok(segundo.unwrap_or_else(|_| unreachable!("resultado ya verificado")));
+        }
+        *failures += 1;
+        Err(CoolifyError::Validation(format!(
+            "Reintento de poll SSH fallo durante build. Log: {log_file}"
+        )))
+    }
+
+
     pub async fn test_connection(&self) -> bool {
         match self.execute("echo ok").await {
             Ok(output) => output.stdout.trim() == "ok",

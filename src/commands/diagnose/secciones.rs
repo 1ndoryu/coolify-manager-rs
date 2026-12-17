@@ -153,13 +153,14 @@ pub(super) async fn seccion_mariadb(ctx: &CtxDiagnostico<'_>) -> String {
         if mysql_dbs.is_empty() {
             String::from("  (contenedor mariadb sin databases accesibles)")
         } else {
-            let mysql_wp = ssh_exec_or(
-                ctx.ssh,
-                &format!(
-                    "docker exec {mariadb_container} mysql -e \"SELECT table_schema, COUNT(*) AS tables, ROUND(SUM(data_length+index_length)/1024/1024, 1) AS size_mb FROM information_schema.tables WHERE table_schema NOT IN ('information_schema','performance_schema','mysql') GROUP BY table_schema\" 2>/dev/null | tail -n +2 | head -10"
-                ),
-                String::new(),
-            ).await;
+            const CONSULTA_TAMANOS: &str = concat!(
+                "SELECT table_schema, COUNT(*) AS tables, ",
+                "ROUND(SUM(data_length + index_length)/1024/1024, 1) AS size_mb ",
+                "FROM information_schema.tables ",
+                "WHERE table_schema NOT IN ('information_schema','performance_schema','mysql') GROUP BY table_schema"
+            );
+            let mysql_cmd = format!("docker exec {mariadb_container} mysql -e \"{CONSULTA_TAMANOS}\" 2>/dev/null | tail -n +2 | head -10");
+            let mysql_wp = ssh_exec_or(ctx.ssh, &mysql_cmd, String::new()).await;
 
             format!("  Contenedor: {mariadb_container}\n  Bases de datos:\n{mysql_dbs}\n\n  Tamaños:\n{mysql_wp}")
         }

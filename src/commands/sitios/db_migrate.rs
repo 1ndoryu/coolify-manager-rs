@@ -178,18 +178,7 @@ async fn aplicar_pendientes(
         match apply_single_file(ssh, pg_container, db_user, db_name, path, dry_run).await {
             Ok(()) => {
                 applied_count += 1;
-                if !dry_run {
-                    let checksum = compute_checksum(path)?;
-                    let register_sql = format!(
-                        "INSERT INTO _sqlx_migrations (version, description, installed_on, success, checksum, execution_time) VALUES ({}, '{}', NOW(), true, decode('{}', 'hex'), 0) ON CONFLICT (version) DO NOTHING;",
-                        version,
-                        description.replace('\'', "''"),
-                        checksum
-                    );
-                    let _ =
-                        pg_utils::run_pg_query(ssh, pg_container, db_user, db_name, &register_sql)
-                            .await;
-                }
+                registrar_migracion_si_aplica(ssh, pg_container, db_user, db_name, version, description, path, dry_run).await?;
             }
             Err(e) => {
                 eprintln!("  ❌ {} — {}: {}", version, description, e);
@@ -282,4 +271,28 @@ fn compute_checksum(path: &Path) -> std::result::Result<String, CoolifyError> {
 
 fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
+}
+
+async fn registrar_migracion_si_aplica(
+    ssh: &SshClient,
+    pg_container: &str,
+    db_user: &str,
+    db_name: &str,
+    version: &str,
+    description: &str,
+    path: &std::path::Path,
+    dry_run: bool,
+) -> std::result::Result<(), CoolifyError> {
+    if dry_run {
+        return Ok(());
+    }
+    let checksum = compute_checksum(path)?;
+    let register_sql = format!(
+        "INSERT INTO _sqlx_migrations (version, description, installed_on, success, checksum, execution_time) VALUES ({}, '{}', NOW(), true, decode('{}', 'hex'), 0) ON CONFLICT (version) DO NOTHING;",
+        version,
+        description.replace('\'', "''"),
+        checksum
+    );
+    let _ = pg_utils::run_pg_query(ssh, pg_container, db_user, db_name, &register_sql).await;
+    Ok(())
 }

@@ -130,6 +130,8 @@ export interface MetricaDespliegue {
     updated_at: string;
 }
 
+export type VistaPrincipal = "dashboard" | "sitios" | "backups" | "ajustes";
+
 export interface RespuestaMetricasDespliegue {
     generated_at: string;
     metrics: MetricaDespliegue[];

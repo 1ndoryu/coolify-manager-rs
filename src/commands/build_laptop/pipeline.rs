@@ -173,9 +173,9 @@ async fn cargar_verificado(
 ) -> std::result::Result<(), CoolifyError> {
     comprobar_espacio_target(ssh, tamano_tgz).await?;
     if let Some(esperado) = sha256 {
-        let sha = ssh
-            .execute(&format!("sha256sum '{remote_tarball}' | cut -c1-64"))
-            .await?;
+        const CORTE_SHA: &str = " | cut -c1-64";
+        let sha_cmd = format!("sha256sum '{remote_tarball}'{CORTE_SHA}");
+        let sha = ssh.execute(&sha_cmd).await?;
         if !sha.success() || sha.stdout.trim() != esperado {
             return Err(CoolifyError::Validation(format!(
                 "sha256 del tgz en el target no coincide (esperado {esperado}, obtenido '{}'). No se carga.",

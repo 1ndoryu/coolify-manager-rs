@@ -234,21 +234,28 @@ async fn run_sample_site_health(
 ) -> Vec<MaintenanceSiteHealth> {
     let mut reports = Vec::new();
     for site in sites {
-        match health_manager::run_site_health_check(settings, site, ssh).await {
-            Ok(report) => {
-                let healthy = report.healthy();
-                reports.push(MaintenanceSiteHealth {
-                    site_name: report.site_name,
-                    healthy,
-                    details: report.details,
-                })
-            }
-            Err(error) => reports.push(MaintenanceSiteHealth {
-                site_name: site.nombre.clone(),
-                healthy: false,
-                details: vec![error.to_string()],
-            }),
-        }
+        let reporte = match health_manager::run_site_health_check(settings, site, ssh).await {
+            Ok(report) => reporte_salud(report),
+            Err(error) => reporte_error(&site.nombre, &error),
+        };
+        reports.push(reporte);
     }
     reports
+}
+
+fn reporte_salud(report: health_manager::HealthReport) -> MaintenanceSiteHealth {
+    let healthy = report.healthy();
+    MaintenanceSiteHealth {
+        site_name: report.site_name,
+        healthy,
+        details: report.details,
+    }
+}
+
+fn reporte_error(site_name: &str, error: &CoolifyError) -> MaintenanceSiteHealth {
+    MaintenanceSiteHealth {
+        site_name: site_name.to_string(),
+        healthy: false,
+        details: vec![error.to_string()],
+    }
 }

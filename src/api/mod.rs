@@ -280,12 +280,8 @@ pub async fn view_logs(
             Ok(name) => name,
             Err(_) => {
                 let containers = client.find_containers(stack_uuid).await?;
-                if containers.is_empty() {
-                    return Err(CoolifyError::DockerApi(format!(
-                        "no se encontro contenedor para stack {stack_uuid}"
-                    )));
-                }
-                containers[0].names.first().cloned().unwrap_or_default()
+                let nombre = containers.first().and_then(|c| c.names.first().cloned());
+                nombre.ok_or_else(|| CoolifyError::DockerApi(format!("no se encontro contenedor para stack {stack_uuid}")))?
             }
         };
 

@@ -1,5 +1,5 @@
 import { MoreHorizontal } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import "./ContextMenu.css";
 import { obtenerRaizPortales } from "./portales";
@@ -14,6 +14,43 @@ export interface AccionMenu {
 interface MenuContextualProps {
     etiqueta: string;
     acciones: AccionMenu[];
+}
+
+function ItemAccion({ accion, onSeleccionar }: { accion: AccionMenu; onSeleccionar: (accion: AccionMenu) => void }) {
+    const clase = `menuContextualItem ${accion.tono === "peligro" ? "menuContextualItemDanger" : ""}`.trim();
+    return (
+        <button
+            className={clase}
+            type="button"
+            role="menuitem"
+            onClick={() => onSeleccionar(accion)}
+        >
+            {accion.icono && <span className="iconoMenu">{accion.icono}</span>}
+            <span>{accion.etiqueta}</span>
+        </button>
+    );
+}
+
+function PanelAcciones({
+    panelRef,
+    posicion,
+    acciones,
+    onSeleccionar,
+}: {
+    panelRef: RefObject<HTMLDivElement | null>;
+    posicion: { top: number; left: number };
+    acciones: AccionMenu[];
+    onSeleccionar: (accion: AccionMenu) => void;
+}) {
+    const estilo = { "--menuPosTop": `${posicion.top}px`, "--menuPosLeft": `${posicion.left}px` } as React.CSSProperties;
+    return createPortal(
+        <div ref={panelRef} className="menuContextualPanel menuContextualPanelPosicion" role="menu" style={estilo}>
+            {acciones.map((accion) => (
+                <ItemAccion key={accion.etiqueta} accion={accion} onSeleccionar={onSeleccionar} />
+            ))}
+        </div>,
+        obtenerRaizPortales(),
+    );
 }
 
 export function MenuContextual({ etiqueta, acciones }: MenuContextualProps) {
@@ -62,30 +99,18 @@ export function MenuContextual({ etiqueta, acciones }: MenuContextualProps) {
         };
     }, [abierto]);
 
+    function seleccionar(accion: AccionMenu) {
+        setAbierto(false);
+        accion.onClick();
+    }
+
     return (
         <span className="menuContextual">
             <button ref={botonRef} className="boton botonIcono" type="button" title={etiqueta} aria-label={etiqueta} aria-expanded={abierto} onClick={abrirMenu}>
                 <MoreHorizontal size={14} />
             </button>
-            {abierto && createPortal(
-                <div ref={panelRef} className="menuContextualPanel menuContextualPanelPosicion" role="menu" style={{ "--menuPosTop": `${posicion.top}px`, "--menuPosLeft": `${posicion.left}px` } as React.CSSProperties}>
-                    {acciones.map((accion) => (
-                        <button
-                            key={accion.etiqueta}
-                            className={`menuContextualItem ${accion.tono === "peligro" ? "menuContextualItemDanger" : ""}`.trim()}
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                                setAbierto(false);
-                                accion.onClick();
-                            }}
-                        >
-                            {accion.icono && <span className="iconoMenu">{accion.icono}</span>}
-                            <span>{accion.etiqueta}</span>
-                        </button>
-                    ))}
-                </div>,
-                obtenerRaizPortales(),
+            {abierto && (
+                <PanelAcciones panelRef={panelRef} posicion={posicion} acciones={acciones} onSeleccionar={seleccionar} />
             )}
         </span>
     );

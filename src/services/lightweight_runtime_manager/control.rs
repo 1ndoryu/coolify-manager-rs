@@ -30,12 +30,7 @@ pub async fn control_lightweight_site(
                 action: action.as_str().to_string(),
                 status: "deleted".to_string(),
                 fqdn: None,
-                notes: vec![if delete_volumes {
-                    "Sitio eliminado junto con su directorio de proyecto.".to_string()
-                } else {
-                    "Sitio desmontado y proyecto preservado bajo /srv/backups/hosting/deleted/."
-                        .to_string()
-                }],
+                notes: vec![nota_eliminacion(delete_volumes)],
             })
         }
         LightweightSiteAction::Reconfigure => {
@@ -248,4 +243,12 @@ async fn reconfigure_site(
         )));
     }
     Ok(())
+}
+
+fn nota_eliminacion(delete_volumes: bool) -> String {
+    if delete_volumes {
+        "Sitio eliminado junto con su directorio de proyecto.".to_string()
+    } else {
+        "Sitio desmontado y proyecto preservado bajo /srv/backups/hosting/deleted/.".to_string()
+    }
 }

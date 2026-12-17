@@ -192,41 +192,43 @@ async fn verificar_y_primer_backup(ssh: &SshClient) -> std::result::Result<(), C
     let dry_run = ssh
         .execute(&format!("{REMOTE_SCRIPT_PATH} --dry-run 2>&1"))
         .await;
-    match dry_run {
-        Ok(output) => {
-            let lines: Vec<&str> = output.stdout.lines().collect();
-            if lines.is_empty() {
-                println!("   ⚠️ No se encontraron containers de base de datos");
-            } else {
-                println!("   Containers encontrados:");
-                for line in &lines {
-                    println!("   {line}");
-                }
-                /* Ejecutar primer backup real */
-                println!("\nEjecutando primer backup...");
-                let first_run = ssh.execute(&format!("{REMOTE_SCRIPT_PATH} 2>&1")).await;
-                match first_run {
-                    Ok(_run_output) => {
-                        let tail = ssh
-                            .execute(&format!("tail -10 {REMOTE_LOG_PATH}"))
-                            .await
-                            .unwrap_or_default();
-                        for line in tail.stdout.lines() {
-                            println!("   {line}");
-                        }
-                    }
-                    Err(e) => {
-                        println!("   ⚠️ Error en primer backup: {e}");
-                    }
-                }
-            }
-        }
+    let output = match dry_run {
+        Ok(output) => output,
         Err(e) => {
             println!("   ⚠️ Error en dry-run: {e}");
+            return Ok(());
         }
+    };
+    let lines: Vec<&str> = output.stdout.lines().collect();
+    if lines.is_empty() {
+        println!("   ⚠️ No se encontraron containers de base de datos");
+        return Ok(());
     }
+    println!("   Containers encontrados:");
+    for line in &lines {
+        println!("   {line}");
+    }
+    ejecutar_primer_backup(ssh).await;
 
     Ok(())
+}
+
+async fn ejecutar_primer_backup(ssh: &SshClient) {
+    println!("
+Ejecutando primer backup...");
+    let first_run = ssh.execute(&format!("{REMOTE_SCRIPT_PATH} 2>&1")).await;
+    match first_run {
+        Ok(_run_output) => {
+            let tail = ssh
+                .execute(&format!("tail -10 {REMOTE_LOG_PATH}"))
+                .await
+                .unwrap_or_default();
+            for line in tail.stdout.lines() {
+                println!("   {line}");
+            }
+        }
+        Err(e) => println!("   ⚠️ Error en primer backup: {e}"),
+    }
 }
 
 async fn uninstall_backups(ssh: &SshClient) -> std::result::Result<(), CoolifyError> {

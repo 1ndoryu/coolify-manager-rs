@@ -54,17 +54,7 @@ pub async fn create_temp_container(
             );
             let res = ssh.execute(&cmd).await?;
             if !res.success() {
-                return Err(CoolifyError::Docker {
-                    exit_code: res.exit_code,
-                    stderr: format!(
-                        "No se pudo crear contenedor temporal: {}",
-                        if res.stderr.trim().is_empty() {
-                            res.stdout
-                        } else {
-                            res.stderr
-                        }
-                    ),
-                });
+                return Err(error_crear_temporal(res.exit_code, &res.stderr, &res.stdout));
             }
             let container = res.stdout.trim().to_string();
             if container.is_empty() {
@@ -89,17 +79,7 @@ pub async fn create_temp_container(
             );
             let res = ssh.execute(&cmd).await?;
             if !res.success() {
-                return Err(CoolifyError::Docker {
-                    exit_code: res.exit_code,
-                    stderr: format!(
-                        "No se pudo crear contenedor temporal: {}",
-                        if res.stderr.trim().is_empty() {
-                            res.stdout
-                        } else {
-                            res.stderr
-                        }
-                    ),
-                });
+                return Err(error_crear_temporal(res.exit_code, &res.stderr, &res.stdout));
             }
             let container = res.stdout.trim().to_string();
             if container.is_empty() {
@@ -114,6 +94,14 @@ pub async fn create_temp_container(
                 db_name: db_name.to_string(),
             })
         }
+    }
+}
+
+fn detalle_salida(stderr: &str, stdout: &str) -> String {
+    if stderr.trim().is_empty() {
+        stdout.to_string()
+    } else {
+        stderr.to_string()
     }
 }
 
@@ -282,17 +270,11 @@ pub async fn restore_dump(
             );
             let res = ssh.execute(&cmd).await?;
             if !res.success() {
-                return Err(CoolifyError::Docker {
-                    exit_code: res.exit_code,
-                    stderr: format!(
-                        "Restauración temporal falló: {}",
-                        if res.stderr.trim().is_empty() {
-                            res.stdout
-                        } else {
-                            res.stderr
-                        }
-                    ),
-                });
+                return Err(error_restauracion_temporal(
+                    res.exit_code,
+                    &res.stderr,
+                    &res.stdout,
+                ));
             }
             Ok(())
         }
@@ -356,6 +338,24 @@ pub fn sql_to_base64(sql: &str) -> String {
     base64::engine::general_purpose::STANDARD.encode(sql.as_bytes())
 }
 
+
+fn error_restauracion_temporal(exit_code: i32, stderr: &str, stdout: &str) -> CoolifyError {
+    CoolifyError::Docker {
+        exit_code,
+        stderr: format!(
+            "Restauración temporal falló: {}",
+            detalle_salida(stderr, stdout)
+        ),
+    }
+}
+
+fn error_crear_temporal(exit_code: i32, stderr: &str, stdout: &str) -> CoolifyError {
+    let detalle = if stderr.trim().is_empty() { stdout.to_string() } else { stderr.to_string() };
+    CoolifyError::Docker {
+        exit_code,
+        stderr: format!("No se pudo crear contenedor temporal: {detalle}"),
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

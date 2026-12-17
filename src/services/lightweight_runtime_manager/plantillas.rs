@@ -63,7 +63,7 @@ pub(super) fn build_site_metadata(access_user: &str, http_port: u16, fqdn: &str)
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // Datos del provisionado que fija el contrato del tema.
 pub(super) fn build_provision_static_script(
     project_root: &str,
     public_root: &str,

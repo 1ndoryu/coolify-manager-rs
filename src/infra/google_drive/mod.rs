@@ -80,10 +80,10 @@ struct DriveFile {
 
 #[derive(Debug, Deserialize)]
 struct DriveFileMetadata {
-    #[allow(dead_code)]
+    #[allow(dead_code)] // Campo de la respuesta de Drive que lee serde.
     id: String,
     #[serde(rename = "driveId", default)]
-    #[allow(dead_code)]
+    #[allow(dead_code)] // Identificador de unidad que llega en el JSON.
     drive_id: Option<String>,
     #[serde(rename = "mimeType", default)]
     mime_type: Option<String>,

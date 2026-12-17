@@ -71,21 +71,18 @@ impl Transaction {
             let step = &self.steps[i];
             tracing::info!("Paso {}/{}: {}", i + 1, total, step);
 
-            match step.execute(ctx).await {
-                Ok(()) => {
-                    self.completed.push(i);
-                    tracing::info!("Paso {}/{} completado: {}", i + 1, total, step);
-                }
-                Err(e) => {
-                    tracing::error!("Fallo en paso {}/{} '{}': {}", i + 1, total, step, e);
-                    self.rollback_completed(ctx).await;
-                    return Err(CoolifyError::RolledBack(format!(
-                        "Fallo en '{}', {} paso(s) revertido(s). Error: {e}",
-                        step,
-                        self.completed.len()
-                    )));
-                }
+            let resultado = step.execute(ctx).await;
+            if let Err(e) = resultado {
+                tracing::error!("Fallo en paso {}/{} '{}': {}", i + 1, total, step, e);
+                self.rollback_completed(ctx).await;
+                return Err(CoolifyError::RolledBack(format!(
+                    "Fallo en '{}', {} paso(s) revertido(s). Error: {e}",
+                    step,
+                    self.completed.len()
+                )));
             }
+            self.completed.push(i);
+            tracing::info!("Paso {}/{} completado: {}", i + 1, total, step);
         }
 
         tracing::info!("Transaccion completada: {} pasos exitosos", total);
