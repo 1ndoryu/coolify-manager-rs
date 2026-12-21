@@ -53,6 +53,52 @@ pub struct HostExecArgs {
 }
 
 #[derive(Args)]
+pub struct ArchivarArgs {
+    /// Ruta absoluta de origen en el VPS (directorio o fichero)
+    #[arg(long)]
+    pub origen: String,
+
+    /// Host/IP de la VPS de respaldo destino
+    #[arg(long)]
+    pub destino_host: String,
+
+    /// Usuario SSH en el destino
+    #[arg(long, default_value = "ubuntu")]
+    pub destino_usuario: String,
+
+    /// Ruta absoluta destino en la VPS de respaldo
+    #[arg(long)]
+    pub destino_ruta: String,
+
+    /// Clave SSH en el origen para llegar al destino
+    #[arg(long, default_value = "/root/.ssh/cm_archivar")]
+    pub clave_ssh: String,
+
+    /// Limite de ancho de banda rsync (KB/s)
+    #[arg(long, default_value_t = 51200)]
+    pub bwlimit: u64,
+
+    /// Tras verificar la copia en esta misma corrida, borrar el origen
+    #[arg(long, default_value_t = false)]
+    pub borrar_origen: bool,
+
+    /// No escribir nada: solo comprobaciones y estadisticas rsync
+    #[arg(long, default_value_t = false)]
+    pub dry_run: bool,
+
+    /// Target VPS origen; si se omite usa el principal
+    #[arg(long)]
+    pub target: Option<String>,
+}
+
+#[derive(Args)]
+pub struct EspacioArgs {
+    /// Target del VPS; si se omite usa el principal
+    #[arg(long)]
+    pub target: Option<String>,
+}
+
+#[derive(Args)]
 pub struct RegistryLoginArgs {
     /// Host del registry (por defecto ghcr.io)
     #[arg(long, default_value = "ghcr.io")]

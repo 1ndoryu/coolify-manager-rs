@@ -186,6 +186,12 @@ pub enum Command {
     /// Ejecuta un comando directamente en el host del VPS via SSH
     HostExec(HostExecArgs),
 
+    /// Copia verificada de un origen a una VPS de respaldo (rsync + manifiesto)
+    Archivar(ArchivarArgs),
+
+    /// Inventario de solo lectura de disco, backups y trabajos del VPS
+    Espacio(EspacioArgs),
+
     /// [119A-4] Autentica el Docker de la VPS contra un registry privado
     /// (token via $CM_REGISTRY_TOKEN, nunca en argv ni logs)
     RegistryLogin(RegistryLoginArgs),

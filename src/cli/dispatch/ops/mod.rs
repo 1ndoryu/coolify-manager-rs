@@ -54,7 +54,9 @@ pub(super) async fn dispatch_ops_commands(
         command @ (Command::OptimizeHost(crate::cli::OptimizeHostArgs { .. })
         | Command::MaintainHost(crate::cli::MaintainHostArgs { .. })
         | Command::CheckMaintenanceWindow(crate::cli::CheckMaintenanceWindowArgs { .. })
-        | Command::ScheduleMaintenance(crate::cli::ScheduleMaintenanceArgs { .. })) => {
+        | Command::ScheduleMaintenance(crate::cli::ScheduleMaintenanceArgs { .. })
+        | Command::Archivar(crate::cli::ArchivarArgs { .. })
+        | Command::Espacio(crate::cli::EspacioArgs { .. })) => {
             host::dispatch_host_ops(command, config_path).await
         }
         Command::InstallBackups(crate::cli::InstallBackupsArgs {

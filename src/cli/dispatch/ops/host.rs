@@ -77,6 +77,36 @@ pub(super) async fn dispatch_host_ops(
             dry_run,
             remove,
         }) => commands::schedule_maintenance::execute(config_path, &target, dry_run, remove).await,
+        Command::Archivar(crate::cli::ArchivarArgs {
+            origen,
+            destino_host,
+            destino_usuario,
+            destino_ruta,
+            clave_ssh,
+            bwlimit,
+            borrar_origen,
+            dry_run,
+            target,
+        }) => {
+            commands::archivar::execute(
+                config_path,
+                commands::archivar::ArchivarParams {
+                    origen: &origen,
+                    destino_host: &destino_host,
+                    destino_usuario: &destino_usuario,
+                    destino_ruta: &destino_ruta,
+                    clave_ssh: &clave_ssh,
+                    bwlimit_kbps: bwlimit,
+                    borrar_origen,
+                    dry_run,
+                },
+                target.as_deref(),
+            )
+            .await
+        }
+        Command::Espacio(crate::cli::EspacioArgs { target }) => {
+            commands::espacio::execute(config_path, target.as_deref()).await
+        }
         _ => unreachable!("grupo host ops invalido"),
     }
 }

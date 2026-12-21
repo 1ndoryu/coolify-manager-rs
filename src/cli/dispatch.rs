@@ -76,6 +76,8 @@ async fn dispatch_command(
             | Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs { .. })
             | Command::PurgeDockerHost(crate::cli::PurgeDockerHostArgs { .. })
             | Command::HostExec(crate::cli::HostExecArgs { .. })
+            | Command::Archivar(crate::cli::ArchivarArgs { .. })
+            | Command::Espacio(crate::cli::EspacioArgs { .. })
             | Command::RegistryLogin(crate::cli::RegistryLoginArgs { .. })
             | Command::Tailscale(crate::cli::TailscaleArgs { .. })
             | Command::OptimizeHost(crate::cli::OptimizeHostArgs { .. })

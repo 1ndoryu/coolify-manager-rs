@@ -65,6 +65,10 @@ pub mod harden_ssh;
 pub mod health_check;
 #[path = "auditoria/host_exec.rs"]
 pub mod host_exec;
+#[path = "auditoria/archivar.rs"]
+pub mod archivar;
+#[path = "auditoria/espacio.rs"]
+pub mod espacio;
 #[path = "respaldos/import_database.rs"]
 pub mod import_database;
 pub mod incident;

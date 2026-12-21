@@ -16,5 +16,6 @@ Nada en cola.
 
 ## Planes activos
 
+
 - `Agente/planes/plan-purge-docker-host-confirmacion-2026-10-20.md` — confirmación tipada en `purge-docker-host`; propuesto, espera lectura de la usuaria.
 - `Agente/planes/plan-optimizacion-seguridad-vps-portable-2026-05-24.md` — optimización y seguridad portable de VPS; solo le quedan los dos E2E de reinicio real, bloqueados por ventana de la usuaria (ver «Pendiente» del plan).
