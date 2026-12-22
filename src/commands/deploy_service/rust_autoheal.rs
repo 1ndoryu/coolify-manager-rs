@@ -315,7 +315,7 @@ function entrecomillar(s) { return sprintf("%c%s%c", 39, s, 39) }
 }
 "#;
 
-fn comando_fijar_imagen(service_dir: &str, compose_service: &str, image_ref: &str) -> String {
+pub(crate) fn comando_fijar_imagen(service_dir: &str, compose_service: &str, image_ref: &str) -> String {
     format!(
         "cd {dir} || exit 2; \
          SVC={svc} IMG={img} awk '{awk}' docker-compose.yml > docker-compose.yml.cm-image \

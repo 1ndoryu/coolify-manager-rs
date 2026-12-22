@@ -175,6 +175,22 @@ async fn resolver_imagen_precompilada(
     } else {
         println!("[3/6] Descargando imagen precompilada (sin build en VPS)...");
         println!("      Imagen: {image_ref}");
+        /* Fijar el tag en docker-compose.yml antes del pull: Coolify no siempre
+         * regenera el compose on-disk tras sync_compose y un tag previo
+         * (p. ej. cm-local/...) haría que docker compose pull falle. */
+        let fix_result = ssh
+            .execute(&rust_autoheal::comando_fijar_imagen(
+                service_dir,
+                compose_service,
+                image_ref,
+            ))
+            .await?;
+        if !fix_result.success() {
+            return Err(CoolifyError::Validation(format!(
+                "No se pudo fijar '{image_ref}' en compose antes del pull:\n{}",
+                command_output_summary(&fix_result.stdout, &fix_result.stderr)
+            )));
+        }
         let pull_start = std::time::Instant::now();
         let pull_cmd = format!("cd {service_dir} && docker compose pull {compose_service}");
         let pull_result = ssh.execute(&pull_cmd).await?;
