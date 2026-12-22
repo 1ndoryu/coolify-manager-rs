@@ -295,9 +295,8 @@ async fn preparar(
     })
 }
 
-/* [VPS-89] builder: compila en la VPS de build. El tgz llega al target por relevo
- * directo (buildTransfer=vps, defecto) o pasa por el laptop (laptop).
- * (funcion-larga-rs: sacado de execute). */
+/* [VPS-89] builder: compila en la VPS de build y el tgz pasa por el laptop.
+ * [D2] buildTransfer=vps (ssh -A) prohibido: aborta antes de compilar. */
 async fn ejecutar_en_builder(
     params: &ParamsBuildLaptop<'_>,
     settings: &Settings,
@@ -313,6 +312,10 @@ async fn ejecutar_en_builder(
         build_args,
         ssh,
     } = prep;
+    /* [D2/Pista 2] ssh -A prohibido: fail-closed antes de compilar (ahorra minutos de build). */
+    if !params.sin_envio && settings.build_transfer == BuildTransfer::Vps {
+        return Err(CoolifyError::Validation("buildTransfer=vps prohibido (ssh -A hacia terceros, D2): usa buildTransfer=laptop o publica en GHCR via Sengi y despliega con deploy-service --image".into()));
+    }
     let imagen = builder::compilar_en_builder(
         build_host,
         &tag,

@@ -42,9 +42,10 @@ pub struct Settings {
      * sitios builder fallan con mensaje claro; el resto no la usa. */
     #[serde(rename = "buildHost", default)]
     pub build_host: Option<VpsConfig>,
-    /* [14AA-1/F4] Cómo llega la imagen de build_mode=builder al target. Default
-     * vps: relevo directo 89→target (el tgz no pasa por el laptop). laptop: relé
-     * por el laptop (descarga + subida), más lento pero sin agente SSH reenviado. */
+    /* [14AA-1/F4] Cómo llega la imagen de build_mode=builder al target. Defecto laptop:
+     * relevo por el laptop (descarga + subida), sin agente SSH reenviado.
+     * [D2] vps (ssh -A hacia terceros) esta prohibido y el builder aborta si se pide;
+     * la via efimera oficial es Sengi->GHCR + deploy-service --image. */
     #[serde(rename = "buildTransfer", default)]
     pub build_transfer: BuildTransfer,
 }
@@ -52,8 +53,8 @@ pub struct Settings {
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum BuildTransfer {
-    #[default]
     Vps,
+    #[default]
     Laptop,
 }
 

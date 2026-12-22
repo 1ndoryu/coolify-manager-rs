@@ -246,6 +246,11 @@ pub async fn execute(
     let site: &SiteConfig = match image {
         Some(image_ref) => {
             validation::validate_image_ref(image_ref)?;
+            /* [D2] GHCR privada: sin token de registry no se arranca el despliegue. */
+            crate::commands::registry_login::exigir_token_si_ghcr(
+                image_ref,
+                std::env::var(crate::commands::registry_login::REGISTRY_TOKEN_ENV).ok().as_deref(),
+            )?;
             site_owned = Some(SiteConfig {
                 image_ref: Some(image_ref.to_string()),
                 ..site.clone()

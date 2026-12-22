@@ -58,6 +58,21 @@ pub fn validar_token_shell(valor: &str) -> Result<(), CoolifyError> {
     Ok(())
 }
 
+/// [D2] Fail-closed: una imagen ghcr.io exige el token de registry en el entorno del
+/// operador (el mismo CM_REGISTRY_TOKEN que consume registry-login). Otros refs no se ven
+/// afectados. Puro (token por parametro) para probarlo sin SSH ni entorno real.
+pub fn exigir_token_si_ghcr(image_ref: &str, token: Option<&str>) -> Result<(), CoolifyError> {
+    if !image_ref.starts_with("ghcr.io/") {
+        return Ok(());
+    }
+    match token {
+        Some(t) if !t.trim().is_empty() => Ok(()),
+        _ => Err(CoolifyError::Validation(format!(
+            "imagen GHCR '{image_ref}' sin {REGISTRY_TOKEN_ENV} en el entorno: ejecuta registry-login antes (PAT packages:read solo en esa variable)"
+        ))),
+    }
+}
+
 pub async fn run(settings: &Settings, args: &RegistryLoginArgs) -> Result<(), CoolifyError> {
     validar_token_shell(&args.host)?;
     validar_token_shell(&args.user)?;
@@ -165,5 +180,18 @@ mod tests {
         assert!(validar_token_shell("a b").is_err());
         assert!(validar_token_shell("--password-stdin < /etc/passwd").is_err());
         assert!(validar_token_shell("user'quote").is_err());
+    }
+}
+
+#[cfg(test)]
+mod pruebas_d2 {
+    use super::exigir_token_si_ghcr;
+
+    #[test]
+    fn ghcr_sin_token_falla_cerrado() {
+        assert!(exigir_token_si_ghcr("ghcr.io/1ndoryu/sitio:abc123", None).is_err());
+        assert!(exigir_token_si_ghcr("ghcr.io/1ndoryu/sitio:abc123", Some("  ")).is_err());
+        assert!(exigir_token_si_ghcr("ghcr.io/1ndoryu/sitio:abc123", Some("tok")).is_ok());
+        assert!(exigir_token_si_ghcr("cm-local/sitio:abc123", None).is_ok());
     }
 }
