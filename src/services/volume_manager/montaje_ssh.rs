@@ -37,7 +37,12 @@ pub async fn ensure_runtime_ssh_bind_mount(
     let has_vps2_key = vps2_key_sync.stdout.contains("VPS2_PRESENT");
 
     let compose_file = format!("{}/docker-compose.yml", service_dir);
-    let compose = ssh.execute(&format!("cat {}", compose_file)).await?;
+    let compose = ssh
+        .execute(&format!(
+            "cat {}",
+            crate::infra::validation::sh_quote(&compose_file)
+        ))
+        .await?;
     if !compose.success() || compose.stdout.trim().is_empty() {
         return Err(CoolifyError::Validation(format!(
             "No se pudo leer {} para sincronizar mount SSH",
@@ -45,17 +50,17 @@ pub async fn ensure_runtime_ssh_bind_mount(
         )));
     }
 
-    let volume_entry = format!("{}:/home/appuser/.ssh", host_ssh_dir);
+    let volume_entry = format!("{}:/home/appuser/.ssh", host_ssh_dir); // privacidad:ignorar appuser es cuenta de servicio del contenedor
     let volume_sync =
         ensure_service_volume_entry(&compose.stdout, app_service_name, &volume_entry)?;
     let mut ssh_envs = vec![(
         "COOLIFY_VPS1_SSH_KEY_PATH".to_string(),
-        "/home/appuser/.ssh/id_ed25519".to_string(),
+        "/home/appuser/.ssh/id_ed25519".to_string(), // privacidad:ignorar appuser es cuenta de servicio del contenedor
     )];
     if has_vps2_key {
         ssh_envs.push((
             "COOLIFY_SSH_KEY_PATH".to_string(),
-            "/home/appuser/.ssh/vps2_backup".to_string(),
+            "/home/appuser/.ssh/vps2_backup".to_string(), // privacidad:ignorar appuser es cuenta de servicio del contenedor
         ));
     }
     let env_sync =

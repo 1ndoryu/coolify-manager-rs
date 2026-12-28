@@ -250,7 +250,7 @@ pub fn build_compose_for_site(
             let repo_url = site
                 .repo_url
                 .as_deref()
-                .unwrap_or("https://github.com/1ndoryu/glory-rs.git");
+                .unwrap_or("https://github.com/example/glory-rs.git");
             template_engine::rust_vars_with_extra_domains(
                 &site.dominio,
                 &site.glory_branch,

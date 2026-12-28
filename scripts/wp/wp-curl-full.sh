@@ -1,7 +1,7 @@
 #!/bin/bash
 # Diagnostico HTTP completo que replica lo que ve el navegador
 
-HOST="wordpress-x0w800c40wgww4k888gw8s8s.66.94.100.241.sslip.io"
+HOST="wordpress-x0w800c40wgww4k888gw8s8s.203.0.113.10.sslip.io"
 
 # Asegurar config de logging temporal
 cat > /usr/local/etc/php/conf.d/zz-debug-temp.ini << 'INI'

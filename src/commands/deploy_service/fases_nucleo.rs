@@ -20,7 +20,7 @@ pub(super) async fn fase_build(
     let stack_uuid = ctx.stack_uuid;
     let skip_build = ctx.skip_build;
 
-    /* [119A-4] Modo imagen: el sitio fija imageRef (p. ej. ghcr.io/1ndoryu/app:sha)
+    /* [119A-4] Modo imagen: el sitio fija imageRef (p. ej. ghcr.io/example/app:sha)
      * y la VPS solo descarga la imagen compilada fuera (GitHub Actions).
      * No hay build en la VPS: el build Rust de ~10 min al 100% CPU provocó
      * el reinicio de dockerd del 2026-09-20 con 11 sitios caídos.
@@ -54,7 +54,7 @@ pub(super) async fn fase_build(
         let repo_url = site
             .repo_url
             .as_deref()
-            .unwrap_or("https://github.com/1ndoryu/glory-rs.git");
+            .unwrap_or("https://github.com/example/glory-rs.git");
         let glory_branch = &site.glory_branch;
         /* [268A-4] APP_BIN/FRONTEND_DIR por sitio: projects no-glory (ong-agape)
          * necesitan su propio binario y directorio de frontend. */
@@ -144,7 +144,7 @@ async fn resolver_imagen_precompilada(
     let site = ctx.site;
     let service_dir = &ctx.service_dir;
     let compose_service = ctx.compose_service.as_str();
-    /* [119A-4] Modo imagen: el sitio fija imageRef (p. ej. ghcr.io/1ndoryu/app:sha)
+    /* [119A-4] Modo imagen: el sitio fija imageRef (p. ej. ghcr.io/example/app:sha)
      * y la VPS solo descarga la imagen compilada fuera (GitHub Actions).
      * No hay build en la VPS: el build Rust de ~10 min al 100% CPU provocó
      * el reinicio de dockerd del 2026-09-20 con 11 sitios caídos.
@@ -159,8 +159,12 @@ async fn resolver_imagen_precompilada(
     if image_ref.starts_with("cm-local/") {
         println!("[3/6] Modo imagen local (sin pull, sin build en VPS)...");
         println!("      Imagen: {image_ref}");
-        let inspect_cmd = format!("docker image inspect --format '{{{{.Id}}}}' '{image_ref}'");
-        let inspect_result = ssh.execute(&inspect_cmd).await?;
+        let inspect_result = ssh
+            .execute(&format!(
+                "docker image inspect --format '{{{{.Id}}}}' {}",
+                crate::infra::validation::sh_quote(image_ref)
+            ))
+            .await?;
         if !inspect_result.success() || inspect_result.stdout.trim().is_empty() {
             return Err(CoolifyError::Validation(format!(
                 "La imagen '{image_ref}' no está cargada en el VPS. \
@@ -192,8 +196,13 @@ async fn resolver_imagen_precompilada(
             )));
         }
         let pull_start = std::time::Instant::now();
-        let pull_cmd = format!("cd {service_dir} && docker compose pull {compose_service}");
-        let pull_result = ssh.execute(&pull_cmd).await?;
+        let pull_result = ssh
+            .execute(&format!(
+                "cd {} && docker compose pull {}",
+                crate::infra::validation::sh_quote(service_dir),
+                crate::infra::validation::sh_quote(compose_service)
+            ))
+            .await?;
         if !pull_result.success() {
             return Err(CoolifyError::Validation(format!(
                 "Pull de '{image_ref}' fallo:\n{}",

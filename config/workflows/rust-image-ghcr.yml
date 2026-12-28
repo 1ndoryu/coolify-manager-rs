@@ -1,7 +1,7 @@
 # [119A-4 F4] Workflow de referencia: compila Dockerfile.rust en GitHub Actions
 # y publica la imagen en ghcr.io (privado). La VPS solo hace `pull`.
 #
-# INSTALACIÓN (una vez por repo de app, p. ej. 1ndoryu/task):
+# INSTALACIÓN (una vez por repo de app, p. ej. tu-usuario/task):
 #   1. Copia este fichero a <repo-app>/.github/workflows/build-image.yml
 #   2. Ajusta APP_BIN y FRONTEND_DIR a los de tu proyecto.
 #   3. En GitHub: Settings → Actions → General → Workflow permissions =
@@ -36,6 +36,8 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
+  # Repo del manager en GitHub (sustituye OWNER por tu usuario u organizacion).
+  MANAGER_REPO: OWNER/coolify-manager-rs
   # [119A-4] Mismos valores que el deploy clásico en VPS (Dockerfile.rust
   # se clona el repo dentro del build con estos args; paridad total).
   APP_BIN: glory-backend
@@ -52,7 +54,7 @@ jobs:
       - name: Traer Dockerfile.rust de referencia (repo del manager)
         # [119A-4] El Dockerfile canónico vive en coolify-manager-rs para no
         # duplicarlo por app. Se fija a main; para pin total usa un SHA.
-        run: curl -fsSL -o Dockerfile.rust https://raw.githubusercontent.com/1ndoryu/coolify-manager-rs/main/config/templates/Dockerfile.rust
+        run: curl -fsSL -o Dockerfile.rust "https://raw.githubusercontent.com/${MANAGER_REPO}/main/config/templates/Dockerfile.rust"
 
       - name: Login en ghcr.io (GITHUB_TOKEN, sin PAT manual)
         uses: docker/login-action@v3

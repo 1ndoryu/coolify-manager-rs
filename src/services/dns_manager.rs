@@ -53,25 +53,25 @@ mod tests {
     #[test]
     fn test_relative_record_from_host() {
         assert_eq!(
-            relative_record_from_host("kamples.com", "kamples.com").unwrap(),
+            relative_record_from_host("ejemplo.test", "ejemplo.test").unwrap(),
             "@"
         );
         assert_eq!(
-            relative_record_from_host("task.nakomi.studio", "nakomi.studio").unwrap(),
+            relative_record_from_host("task.ejemplo.test", "ejemplo.test").unwrap(),
             "task"
         );
         assert_eq!(
-            relative_record_from_host("ws.task.nakomi.studio", "nakomi.studio").unwrap(),
+            relative_record_from_host("ws.task.ejemplo.test", "ejemplo.test").unwrap(),
             "ws.task"
         );
     }
 
     #[test]
     fn test_resolve_records_for_kamples_adds_ws() {
-        let site = sample_site("https://kamples.com", StackTemplate::Kamples);
+        let site = sample_site("https://ejemplo.test", StackTemplate::Kamples);
         let dns = SiteDnsConfig {
             provider: "contabo".to_string(),
-            zone: "kamples.com".to_string(),
+            zone: "ejemplo.test".to_string(),
             switch_on_migration: true,
             records: Vec::new(),
         };
@@ -97,26 +97,26 @@ mod tests {
             id: "7".to_string(),
         };
         // Apunta a la VPS → se borra (o would-delete en dry-run).
-        let plan = plan_borrado_dns(&deseados, &[reg("66.94.100.241")], "66.94.100.241", false);
+        let plan = plan_borrado_dns(&deseados, &[reg("203.0.113.10")], "203.0.113.10", false);
         assert_eq!(plan[0].action.action, "deleted");
         assert_eq!(plan[0].id_a_borrar.as_deref(), Some("7"));
-        let plan = plan_borrado_dns(&deseados, &[reg("66.94.100.241")], "66.94.100.241", true);
+        let plan = plan_borrado_dns(&deseados, &[reg("203.0.113.10")], "203.0.113.10", true);
         assert_eq!(plan[0].action.action, "would-delete");
         assert_eq!(plan[0].id_a_borrar.as_deref(), Some("7"));
         // Apunta a otra IP (migración) → se conserva.
-        let plan = plan_borrado_dns(&deseados, &[reg("9.9.9.9")], "66.94.100.241", false);
+        let plan = plan_borrado_dns(&deseados, &[reg("203.0.113.9")], "203.0.113.10", false);
         assert_eq!(plan[0].action.action, "kept-remote");
-        assert_eq!(plan[0].action.value, "9.9.9.9");
+        assert_eq!(plan[0].action.value, "203.0.113.9");
         assert!(plan[0].id_a_borrar.is_none());
         // Ausente → absent, sin id.
-        let plan = plan_borrado_dns(&deseados, &[], "66.94.100.241", false);
+        let plan = plan_borrado_dns(&deseados, &[], "203.0.113.10", false);
         assert_eq!(plan[0].action.action, "absent");
         assert!(plan[0].id_a_borrar.is_none());
         // Duplicado → ambiguo, no se toca.
         let plan = plan_borrado_dns(
             &deseados,
-            &[reg("66.94.100.241"), reg("66.94.100.241")],
-            "66.94.100.241",
+            &[reg("203.0.113.10"), reg("203.0.113.10")],
+            "203.0.113.10",
             false,
         );
         assert_eq!(plan[0].action.action, "ambiguous-skipped");

@@ -96,7 +96,7 @@ pub(super) fn clave_laptop(vps: &VpsConfig) -> std::result::Result<PathBuf, Cool
     if let Some(ruta) = vps.ssh_key.as_deref() {
         return Ok(PathBuf::from(ruta));
     }
-    let ssh_dir = dirs::home_dir()
+    let ssh_dir = crate::infra::home::home_dir()
         .ok_or_else(|| {
             CoolifyError::Validation("Sin carpeta home para buscar la clave SSH".into())
         })?
@@ -132,7 +132,7 @@ pub(super) fn validar_clave(ssh_dir: &std::path::Path, ruta: &std::path::Path) -
 }
 
 pub(super) fn known_hosts_laptop() -> std::result::Result<PathBuf, CoolifyError> {
-    dirs::home_dir()
+    crate::infra::home::home_dir()
         .map(|home| home.join(".ssh").join("known_hosts"))
         .ok_or_else(|| CoolifyError::Validation("Sin carpeta home para known_hosts".into()))
 }

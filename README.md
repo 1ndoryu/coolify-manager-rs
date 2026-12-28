@@ -1,6 +1,6 @@
 # 🚀 coolify-manager-rs
 
-> **Gestor completo de despliegues en Coolify** — CLI, servidor MCP para VS Code y GUI de escritorio, todo en un único binario Rust.
+> **Gestor completo de despliegues en Coolify** — CLI y servidor MCP para VS Code, todo en un único binario Rust.
 
 Administra sitios WordPress con tema Glory, servicios Docker Compose, backups automáticos, health checks, migraciones entre VPS, failover, auditorías de seguridad y mucho más. Reemplaza el coolify-manager PowerShell original con mayor velocidad, seguridad y funcionalidades.
 
@@ -14,7 +14,6 @@ Administra sitios WordPress con tema Glory, servicios Docker Compose, backups au
 - [Referencia de comandos CLI](#-referencia-de-comandos-cli)
   - [Dónde compila: `buildMode`](#dónde-compila-deploy-service-y-redeploy-buildmode)
 - [Modo MCP (VS Code)](#-modo-mcp-vs-code)
-- [GUI de escritorio](#-gui-de-escritorio)
 - [Configuración avanzada](#-configuración-avanzada)
 - [Arquitectura](#-arquitectura)
 - [Tests](#-tests)
@@ -31,14 +30,13 @@ Administra sitios WordPress con tema Glory, servicios Docker Compose, backups au
 | 💾 **Backups** | SSH remoto (VPS secundario), Google Drive legacy, tiers daily/weekly/manual, restore validado |
 | 🏥 **Health** | HTTP check, patrones fatales, alertas SMTP, `--all` en un solo comando, autorepair |
 | 🔍 **Investigación** | Diagnóstico unificado de incidentes, inspección de contenedores, eventos, stats, logs con patrones, toggle de env vars, métricas PostgreSQL |
-| 🗄️ **Base de datos** | Import/export SQL, diagnóstico de migraciones (`db-check`), aplicar pendientes (`db-migrate`), SQL arbitrario (`run-sql`), restauración de clientes (`restore-client`) |
+| 🗄️ **Base de datos** | Import/export SQL, diagnóstico de migraciones (`db-check`), aplicar pendientes (`db-migrate`), SQL arbitrario (`run-sql`) |
 | 🔄 **Migración** | Migración completa entre targets, dry-run con preflight real, conmutación DNS automática |
 | 🚨 **Failover** | Restaura un sitio en VPS alternativo sin necesitar el VPS origen |
 | 📊 **Auditoría** | Rendimiento VPS, control-plane de Coolify, Redis/THP, seguridad WordPress y del host |
 | 🧱 **Host Ops** | Hardening SSH, UFW + fail2ban, mantenimiento programado, Tailscale, bootstrap de runtime ligero, instalación/desinstalación de Coolify, purga Docker |
 | 🔌 **MCP** | 26+ herramientas para GitHub Copilot / VS Code (JSON-RPC 2.0 sobre stdio) |
-| 🖥️ **GUI** | React 19 + Tauri v2 opcional, también usable como app web con API local |
-| 🎮 **Extras** | Servidores Minecraft, WebSocket Bun, sincronización de variables de entorno |
+| 🎮 **Extras** | WebSocket Bun, sincronización de variables de entorno |
 
 ---
 
@@ -58,19 +56,6 @@ cargo build --release
 ```
 
 El binario se genera en `target/release/coolify-manager.exe` (~10 MB, sin dependencias externas).
-
-### GUI de desarrollo
-
-```bash
-# Modo Tauri nativo
-npm run dev
-
-# Modo web (API local + Vite, sin Tauri)
-npm run dev:web
-```
-
-`dev:web` arranca `cargo run -- gui-api --bind 127.0.0.1:8787` y Vite en paralelo.
-Modo demo forzado: `VITE_COOLIFY_MANAGER_DEMO=1`.
 
 ---
 
@@ -95,12 +80,12 @@ coolify-manager get-config-path
 ```json
 {
     "vps": {
-        "ip": "123.456.789.0",
+        "ip": "203.0.113.10",
         "user": "root",
-        "sshKey": "C:/Users/user/.ssh/id_ed25519"
+        "sshKey": "~/.ssh/id_ed25519"
     },
     "coolify": {
-        "baseUrl": "http://123.456.789.0:8000",
+        "baseUrl": "http://203.0.113.10:8000",
         "apiToken": "tu-token-coolify",
         "serverUuid": "srv-uuid",
         "projectUuid": "proj-uuid",
@@ -132,7 +117,7 @@ Además del target principal, `settings.json` puede declarar targets secundarios
             "vps": {
                 "ip": "203.0.113.10",
                 "user": "root",
-                "sshKey": "C:/Users/user/.ssh/vps2_backup.pem"
+                "sshKey": "~/.ssh/vps2_backup.pem"
             },
             "coolify": {
                 "baseUrl": "http://203.0.113.10:8000",
@@ -208,7 +193,7 @@ coolify-manager new --name mi-sitio --domain https://mi-sitio.com --template wor
 |---|---|
 | `-n, --name` | Nombre único del sitio (slug) |
 | `-d, --domain` | Dominio completo con protocolo (`https://...`) |
-| `--template` | Template de stack: `wordpress`, `kamples`, `minecraft` (por defecto: `wordpress`) |
+| `--template` | Template de stack: `wordpress`, `kamples` (por defecto: `wordpress`) |
 | `--target` | Target donde desplegar (definido en `settings.json`) |
 | `--skip-theme` | Omite instalación del tema Glory |
 | `--skip-cache` | Omite configuración de cache headers |
@@ -553,7 +538,7 @@ coolify-manager db-migrate --name studio --version 20260522010000
 Ejecuta un archivo SQL o un query directamente contra la base de datos del contenedor. Ideal para restauraciones, fixes puntuales o scripts de diagnóstico.
 
 ```bash
-coolify-manager run-sql --name studio --file ./restore_guillermo.sql
+coolify-manager run-sql --name mi-sitio --file ./backup.sql
 coolify-manager run-sql --name studio --query "SELECT COUNT(*) FROM users"
 coolify-manager run-sql --name studio --file ./fix.sql --dry-run
 ```
@@ -567,33 +552,6 @@ coolify-manager run-sql --name studio --file ./fix.sql --dry-run
 | `--target` | Contenedor postgres objetivo (auto-detecta por defecto) |
 
 **Flujo:** Lee el archivo local → base64 → SSH → docker exec: decode + psql → resultado.
-
----
-
-#### `restore-client` — Restaurar datos de cliente vía API
-
-Ejecuta el endpoint de bootstrap del cliente para restaurar hostings, billing_items y datos asociados. Encapsula todo el flujo de restauración en un solo comando.
-
-```bash
-coolify-manager restore-client --name studio --email guillermo@nakomi.com
-coolify-manager restore-client --name studio --email guillermo@nakomi.com --stripe-sub-id sub_1TdRDgCdHJpmDkrr69Vn4grz
-coolify-manager restore-client --name studio --email guillermo@nakomi.com --dry-run
-```
-
-| Opción | Descripción |
-|---|---|
-| `-n, --name` | Nombre del sitio |
-| `--email` | Email del cliente a restaurar |
-| `--stripe-sub-id` | ID de suscripción Stripe a vincular (opcional) |
-| `--dry-run` | Muestra qué se haría sin ejecutar |
-| `--password` | Contraseña temporal para el usuario (si se crea) |
-
-**Flujo:**
-1. Verifica si el usuario ya tiene datos (evita duplicados)
-2. Ejecuta el endpoint de bootstrap vía `curl` dentro del contenedor app
-3. Si `--stripe-sub-id`: ejecuta UPDATE SQL para vincular la suscripción Stripe
-4. Marca billing_items relacionados como `paid` si corresponde
-5. Reporta resumen de lo creado/actualizado
 
 ---
 
@@ -901,21 +859,6 @@ coolify-manager restore --name mi-sitio --backup-id 20260314_120000 --skip-safet
 
 ---
 
-#### `schedule-backup` — Programar backups automáticos (Windows Task Scheduler)
-
-```bash
-# Crear tarea programada para un sitio
-coolify-manager schedule-backup --name mi-sitio
-
-# Crear tareas para todos los sitios habilitados
-coolify-manager schedule-backup
-
-# Eliminar tareas programadas
-coolify-manager schedule-backup --name mi-sitio --remove
-```
-
----
-
 #### `auth-drive` — Autorizar Google Drive (backend legacy)
 
 ```bash
@@ -1151,7 +1094,7 @@ Elimina contenedores, y con `--all-data` también purga volúmenes, redes custom
 
 ```bash
 coolify-manager tailscale --target standby-vps2 --auth-key-env TAILSCALE_AUTH_KEY --hostname vps2
-coolify-manager tailscale --target standby-vps2 --auth-key-env TAILSCALE_AUTH_KEY --probe-url http://10.0.0.5/health
+coolify-manager tailscale --target standby-vps2 --auth-key-env TAILSCALE_AUTH_KEY --probe-url http://203.0.113.5/health
 ```
 
 Automatiza el alta del host en Tailscale y puede verificar reachability a un endpoint privado al finalizar.
@@ -1168,53 +1111,12 @@ coolify-manager deploy-websocket --name mi-sitio-kamples
 
 ---
 
-### 🎮 Minecraft
-
-```bash
-# Crear servidor
-coolify-manager minecraft --action new --server-name survival --memory 4G --max-players 20
-
-# Ver logs
-coolify-manager minecraft --action logs --server-name survival --lines 100
-
-# Reiniciar
-coolify-manager minecraft --action restart --server-name survival
-
-# Ejecutar comando de consola
-coolify-manager minecraft --action console --server-name survival --console-command "say Hola"
-
-# Estado del servidor
-coolify-manager minecraft --action status --server-name survival
-
-# Eliminar servidor
-coolify-manager minecraft --action remove --server-name survival
-```
-
-| Opción | Descripción |
-|---|---|
-| `-a, --action` | `new`, `logs`, `console`, `restart`, `status`, `remove` |
-| `-s, --server-name` | Nombre del servidor |
-| `--memory` | RAM asignada (por defecto: `2G`) |
-| `--max-players` | Máximo de jugadores (por defecto: `20`) |
-| `--version` | Versión de Minecraft (por defecto: `LATEST`) |
-| `--difficulty` | Dificultad: `peaceful`, `easy`, `normal`, `hard` |
-| `--port` | Puerto externo (por defecto: `25565`) |
-
----
-
 ### 🛠️ Utilidades
 
 #### `get-config-path` — Ver ruta de settings.json
 
 ```bash
 coolify-manager get-config-path
-```
-
-#### `gui-api` — Iniciar API HTTP local para la GUI web
-
-```bash
-coolify-manager gui-api
-coolify-manager gui-api --bind 127.0.0.1:8787
 ```
 
 ---
@@ -1269,14 +1171,12 @@ coolify-manager --mcp
 | `set_domain` | Cambiar dominio del sitio |
 | `redeploy` | Redeploy seguro (WP vía Coolify API, Rust vía build+swap) |
 | `setup_smtp` | Configurar SMTP relay |
-| `minecraft` | Gestionar servidores Minecraft |
 | `coolify_failover` | Restaurar sitio en VPS alternativo |
 | `coolify_restart` | Reiniciar con `only_db` / `only_wordpress` |
 | `coolify_switch_dns` | Conmutar DNS a otro target o IP |
 | `install_coolify` | Instalar Coolify en target remoto |
 | `deploy_websocket` | Desplegar servicio WebSocket (Bun) |
 | `run_script` | Subir y ejecutar script local en contenedor |
-| `schedule_backup` | Programar backup automático |
 
 ### 📦 Recursos MCP
 
@@ -1284,28 +1184,7 @@ coolify-manager --mcp
 |---|---|
 | `coolify://config` | Configuración actual |
 | `coolify://sites` | Lista de sitios con estado |
-| `coolify://minecraft` | Servidores Minecraft |
 | `coolify://templates` | Templates Docker Compose disponibles |
-
----
-
-## 🖥️ GUI de escritorio
-
-Interfaz visual en React 19 + Tauri v2 con:
-
-- 📊 Dashboard VPS: CPU, RAM, disco en tiempo real
-- 🟢 Tabla de sitios con estado inline (activo, degradado, caído)
-- ⚡ Acciones contextuales: deploy, restart, backup, logs
-- 💾 Backups globales y por sitio
-- 🖊️ Consola de comandos integrada
-
-### Modos de uso
-
-| Modo | Comando | Descripción |
-|---|---|---|
-| Tauri nativo | `npm run dev` | App de escritorio completa |
-| Web con API local | `npm run dev:web` | Navegador + API HTTP en `localhost:8787` |
-| Producción web | `coolify-manager gui-api` + build estático | Sin Tauri |
 
 ---
 
@@ -1321,7 +1200,7 @@ Interfaz visual en React 19 + Tauri v2 con:
             "type": "sshremote",
             "host": "203.0.113.20",
             "user": "root",
-            "sshKey": "C:/Users/user/.ssh/id_ed25519",
+            "sshKey": "~/.ssh/id_ed25519",
             "baseDir": "/backups/coolify-manager"
         }
     }
@@ -1360,7 +1239,7 @@ Interfaz visual en React 19 + Tauri v2 con:
             "vps": {
                 "ip": "203.0.113.20",
                 "user": "root",
-                "sshKey": "C:/Users/user/.ssh/id_ed25519"
+                "sshKey": "~/.ssh/id_ed25519"
             },
             "coolify": {
                 "baseUrl": "http://203.0.113.20:8000",
@@ -1433,8 +1312,8 @@ Interfaz visual en React 19 + Tauri v2 con:
 
 ```
                       ┌── CLI (clap · subcomandos de deploy, sitio, host y utilidades)
-coolify_manager ──▶   ├── MCP (JSON-RPC 2.0 sobre stdio · 26 tools)
-   (librería)         └── GUI API (HTTP local · Tauri v2 / navegador)
+coolify_manager ──▶   └── MCP (JSON-RPC 2.0 sobre stdio · 26 tools)
+   (librería)
         │
         ▼
        Commands (handlers por dominio)
@@ -1446,7 +1325,7 @@ coolify_manager ──▶   ├── MCP (JSON-RPC 2.0 sobre stdio · 26 tools)
    ├── health / alert
    ├── migrate / failover / dns
        ├── audit / security / host ops
-   └── minecraft / websocket
+   └── websocket
         │
         ▼
    Infrastructure
@@ -1457,32 +1336,26 @@ coolify_manager ──▶   ├── MCP (JSON-RPC 2.0 sobre stdio · 26 tools)
    └── Secrets / env
 ```
 
-**Dual target:** `lib.rs` (librería) + `main.rs` (binario). La GUI, el MCP y los tests consumen la misma API interna.
+**Dual target:** `lib.rs` (librería) + `main.rs` (binario). El MCP y los tests consumen la misma API interna.
 
 ### Estructura de directorios
 
 ```
 src/
   lib.rs               # Punto de entrada de la librería
-  main.rs              # Punto de entrada del binario (CLI / MCP / GUI API)
-  api/                 # Funciones estructuradas (SiteSummary, HealthResponse…)
-    cli/mod.rs           # Parser clap con subcomandos del manager
+  main.rs              # Punto de entrada del binario (CLI / MCP)
+  cli/mod.rs           # Parser clap con subcomandos del manager
   commands/            # Handlers individuales por subcomando
-  mcp/                 # Servidor MCP (26 tools + resources)
+  mcp/                 # Servidor MCP (tools + resources)
   services/            # Lógica de negocio por dominio
   infra/               # SSH, API Coolify, Docker, templates, secrets
   config/mod.rs        # Carga y caché de settings.json
   domain/mod.rs        # Tipos de dominio (SiteConfig, BackupMeta…)
   error/mod.rs         # Tipos de error por capa
   logging/mod.rs       # Tracing dual (CLI: stdout+archivo / MCP: stderr/archivo)
-gui/
-  src/                 # React 19 frontend
-  src-tauri/           # Comandos Tauri v2 (workspace member Cargo)
-templates/             # Templates Docker Compose YAML
+config/templates/      # Templates Docker Compose YAML
 config/                # settings.json (no versionado, en .gitignore)
-scripts/               # Scripts auxiliares: cargo/, servidor/, wp/ y quality/
-  build-windows.mjs    # build cruzado del .exe en el taller (node scripts/build-windows.mjs)
-  dev-web.mjs          # launcher de desarrollo de la GUI web
+scripts/               # Scripts auxiliares: servidor/ y wp/
 ```
 
 ---
@@ -1508,4 +1381,4 @@ cargo test
 
 ## 📄 Licencia
 
-MIT — ver [LICENSE](./LICENSE)
+`MIT OR Apache-2.0` — ver [LICENSE-MIT](./LICENSE-MIT) y [LICENSE-APACHE](./LICENSE-APACHE).

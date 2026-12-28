@@ -15,7 +15,7 @@ services:
             - app_data:/app/data
             - /data/uploads/{{SITE_NAME}}:/app/uploads
             # [235A-2] Bind mount con clave SSH para metricas infra (VPS1).
-            - /root/studio-ssh:/home/appuser/.ssh
+            - /root/studio-ssh:/home/appuser/.ssh # privacidad:ignorar appuser es cuenta de servicio del contenedor
         environment:
             # [095A-22] Usar container_name unico evita que el alias generico
             # `postgres` resuelva contra otro stack al compartir redes con Coolify.
@@ -26,7 +26,7 @@ services:
             HOST: 0.0.0.0
             SERVICE_FQDN_APP: {{DOMAIN}}
             # [235A-2] Ruta de clave SSH para metricas de infraestructura.
-            COOLIFY_VPS1_SSH_KEY_PATH: /home/appuser/.ssh/id_ed25519
+            COOLIFY_VPS1_SSH_KEY_PATH: /home/appuser/.ssh/id_ed25519 # privacidad:ignorar appuser es cuenta de servicio del contenedor
         depends_on:
             postgres:
                 condition: service_healthy

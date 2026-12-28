@@ -2,35 +2,17 @@
 /target-hotfix
 .env
 .env.local
-config/settings.json
+config/settings*.json
 config/settings.json.*
 config/backups/
 mision.md
-*.json
-!package.json
-!tsconfig.json
-!tauri.conf.json
-!capabilities/*.json
-!quality-tools.json
-!sentinel.config.json
-!sentinel.lock.json
-!excepciones-varsense.json
-!varsense.config.json
-!scripts/quality/stages-rust.json
-/.quality-reports/
-
-gui/node_modules/
-gui/dist/
 stderr.txt
 stdout.txt
 logs/
-Cargo.lock
-.sentinel/
 # Local (gitignored): directorio de compilación fuera del árbol (AGENTS §0.2).
 .cargo/config.toml
 
 # Documentacion local del area (planes, tareas, lecciones): fuera del repo publico.
 Agente/
-# alta 10AA-2 F10
 node_modules/
 .runtime/

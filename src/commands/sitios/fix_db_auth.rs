@@ -20,7 +20,7 @@
  * El container_name (ej: postgres-{uuid}) es globalmente único y siempre resuelve al
  * postgres correcto.
  *
- * Este bug afectó al sitio glory-rest (restaurante.wandori.us) el 2026-05-11 cuando
+ * Este bug afectó al sitio glory-rest (restaurante.ejemplo.test) el 2026-05-11 cuando
  * Coolify regeneró DB_PASSWORD en un redeploy. La app usaba @postgres: (colisión DNS)
  * en lugar de @postgres-{uuid}: y se conectaba al postgres de Coolify con credenciales
  * incorrectas. fix-db-auth corrige ambos problemas (hash + hostname) en un solo paso.
@@ -147,21 +147,21 @@ async fn aplicar_fix(
     } = ctx;
     println!("[3/5] Actualizando hash de contraseña en PostgreSQL...");
     let sql = format!(
-        "ALTER USER {} WITH PASSWORD '{}';",
-        db_user,
-        escape_sql_string(password)
+        "ALTER USER {} WITH PASSWORD '{}';", db_user, escape_sql_string(password)
     );
     let encoded = base64_encode(sql.as_bytes());
-    let alter_cmd = format!(
-        "echo {} | base64 -d | docker exec -i {} psql -U {} -d {}",
-        encoded, postgres_container, db_user, db_name
-    );
-    let result = ssh.execute(&alter_cmd).await?;
+    let result = ssh
+        .execute(&format!(
+            "echo {} | base64 -d | docker exec -i {} psql -U {} -d {}",
+            crate::infra::validation::sh_quote(&encoded),
+            crate::infra::validation::sh_quote(postgres_container),
+            crate::infra::validation::sh_quote(db_user),
+            crate::infra::validation::sh_quote(db_name)
+        ))
+        .await?;
     if !result.stdout.contains("ALTER ROLE") && result.exit_code != 0 {
         return Err(CoolifyError::Validation(format!(
-            "ALTER USER falló: stdout={} stderr={}",
-            result.stdout.trim(),
-            result.stderr.trim()
+            "ALTER USER falló: stdout={} stderr={}", result.stdout.trim(), result.stderr.trim()
         )));
     }
     println!("      ALTER ROLE ejecutado correctamente.");
@@ -192,9 +192,7 @@ async fn aplicar_fix(
     tokio::time::sleep(std::time::Duration::from_secs(8)).await;
 
     /* Confirmar que el app conectó bien */
-    let app_logs = ssh
-        .execute(&format!("docker logs {} --tail 5 2>&1", app_container))
-        .await?;
+    let app_logs = ssh.execute(&format!("docker logs {} --tail 5 2>&1", crate::infra::validation::sh_quote(&app_container))).await?;
 
     if app_logs.stdout.contains("password authentication failed")
         || app_logs.stderr.contains("password authentication failed")
@@ -252,9 +250,7 @@ async fn detect_db_credentials(
 
     /* Parsear DATABASE_URL del compose para extraer usuario y base de datos */
     let compose_content = ssh
-        .execute(&format!(
-            "cat {service_dir}/docker-compose.yml 2>/dev/null || echo ''"
-        ))
+        .execute(&format!("cat {service_dir}/docker-compose.yml 2>/dev/null || echo ''"))
         .await?;
 
     let (db_user, db_name) = extract_user_db_from_compose(&compose_content.stdout)
@@ -345,8 +341,7 @@ async fn fix_database_url_hostname(
     /* Comprobar si ya usa el container_name */
     let check = ssh
         .execute(&format!(
-            "if grep -q '@{}:' {} 2>/dev/null; then echo ALREADY_FIXED; else echo NEEDS_FIX; fi",
-            postgres_container, compose_file
+            "if grep -q '@{}:' {} 2>/dev/null; then echo ALREADY_FIXED; else echo NEEDS_FIX; fi", postgres_container, compose_file
         ))
         .await?;
 
@@ -355,11 +350,12 @@ async fn fix_database_url_hostname(
     }
 
     /* Reemplazar @postgres: por @postgres-{uuid}: en DATABASE_URL */
-    let sed_cmd = format!(
-        "sed -i 's|@postgres:|@{}:|g' {}",
-        postgres_container, compose_file
-    );
-    let result = ssh.execute(&sed_cmd).await?;
+    let result = ssh
+        .execute(&format!(
+            "sed -i 's|@postgres:|@{}:|g' {}",
+            crate::infra::validation::sh_quote(&postgres_container), crate::infra::validation::sh_quote(&compose_file)
+        ))
+        .await?;
     if result.exit_code != 0 {
         return Err(CoolifyError::Validation(format!(
             "No se pudo actualizar DATABASE_URL en docker-compose.yml: {}",
@@ -379,8 +375,12 @@ async fn restart_app_container(
     ssh: &SshClient,
     service_dir: &str,
 ) -> std::result::Result<(), CoolifyError> {
-    let cmd = format!("cd {} && docker compose up -d app 2>&1", service_dir);
-    let result = ssh.execute(&cmd).await?;
+    let result = ssh
+        .execute(&format!(
+            "cd {} && docker compose up -d app 2>&1",
+            crate::infra::validation::sh_quote(service_dir)
+        ))
+        .await?;
     if !result.stdout.contains("Started") && result.exit_code != 0 {
         return Err(CoolifyError::Validation(format!(
             "docker compose up -d app falló: {}",

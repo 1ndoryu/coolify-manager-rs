@@ -150,7 +150,7 @@ mod tests {
     fn rust_site() -> SiteConfig {
         SiteConfig {
             nombre: "studio".to_string(),
-            dominio: "https://nakomi.studio".to_string(),
+            dominio: "https://ejemplo.test".to_string(),
             extra_domains: Vec::new(),
             target: None,
             stack_uuid: Some("uuid-demo".to_string()),

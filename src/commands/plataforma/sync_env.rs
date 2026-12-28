@@ -26,7 +26,7 @@ use crate::error::CoolifyError;
 use crate::infra::coolify_api::CoolifyApiClient;
 use crate::infra::validation;
 
-use colored::Colorize;
+use crate::infra::color::{amarillo, cian, negrita, verde};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -56,7 +56,7 @@ pub async fn execute(
     println!("Env base:   {}", local_path.display());
     println!("Direccion:  {direction}");
     if dry_run {
-        println!("{}", "[DRY RUN — no se aplican cambios]".yellow().bold());
+        println!("{}", negrita(&amarillo("[DRY RUN — no se aplican cambios]")));
     }
     println!();
 
@@ -166,11 +166,10 @@ async fn ejecutar_push(
     if !missing_local.is_empty() {
         println!(
             "{}",
-            format!(
+            cian(&format!(
                 "INFO: push acotado (--only) exime el trio requerido ausente en local: {}.",
                 missing_local.join(", ")
-            )
-            .cyan()
+            ))
         );
     }
 
@@ -193,12 +192,10 @@ async fn ejecutar_push(
     if !blocked.is_empty() {
         eprintln!(
             "{}",
-            format!(
+            negrita(&amarillo(&format!(
                 "WARN: Variables gestionadas por Coolify BLOQUEADAS (no se subiran):\n       {}",
                 blocked.join(", ")
-            )
-            .yellow()
-            .bold()
+            )))
         );
         eprintln!("      Subirlas puede romper DB/JWT/rutas renderizadas por el compose.");
     }
@@ -210,11 +207,10 @@ async fn ejecutar_push(
     if !skipped.is_empty() {
         eprintln!(
             "{}",
-            format!(
+            cian(&format!(
                 "INFO: Variables locales fuera de la politica del stack (no se subiran):\n       {}",
                 skipped.join(", ")
-            )
-            .cyan()
+            ))
         );
     }
 
@@ -224,26 +220,23 @@ async fn ejecutar_push(
         .collect();
 
     if changed.is_empty() {
-        println!("{}", "No hay cambios que subir.".green());
+        println!("{}", verde("No hay cambios que subir."));
     } else if dry_run {
         println!(
             "{}",
-            format!(
+            amarillo(&format!(
                 "[dry-run] Se subirian {} variable(s) a Coolify.",
                 changed.len()
-            )
-            .yellow()
+            ))
         );
     } else {
         api.push_service_envs(stack_uuid, &changed).await?;
         println!(
             "{}",
-            format!(
+            negrita(&verde(&format!(
                 "{} variable(s) actualizadas en Coolify. Redeploy necesario para aplicar.",
                 changed.len()
-            )
-            .green()
-            .bold()
+            )))
         );
     }
     Ok(())
@@ -264,23 +257,20 @@ async fn ejecutar_pull(
     if dry_run {
         println!(
             "{}",
-            format!(
+            amarillo(&format!(
                 "[dry-run] Se escribirian {} variable(s) remotas al archivo local.",
                 remote_vars.len()
-            )
-            .yellow()
+            ))
         );
     } else {
         write_env_file(local_path, remote_vars)?;
         println!(
             "{}",
-            format!(
+            negrita(&verde(&format!(
                 "{} variable(s) escritas en {}",
                 remote_vars.len(),
                 local_path.display()
-            )
-            .green()
-            .bold()
+            )))
         );
     }
     Ok(())

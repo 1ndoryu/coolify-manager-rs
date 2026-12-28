@@ -177,7 +177,7 @@ pub fn validate_image_ref(image_ref: &str) -> std::result::Result<(), CoolifyErr
     }
     let (repo, tag) = image_ref.rsplit_once(':').ok_or_else(|| {
         CoolifyError::Validation(format!(
-            "Referencia de imagen '{image_ref}' debe incluir tag fijo (p. ej. ghcr.io/1ndoryu/app:abc1234)"
+            "Referencia de imagen '{image_ref}' debe incluir tag fijo (p. ej. ghcr.io/example/app:abc1234)"
         ))
     })?;
     if !repo.contains('/') {
@@ -225,6 +225,11 @@ pub fn assert_backup_guardrails(site: &SiteConfig) -> std::result::Result<(), Co
             site.nombre
         )))
     }
+}
+
+/// Entrecomilla un dato para una orden shell remota (comillas simples escapadas).
+pub fn sh_quote(valor: &str) -> String {
+    format!("'{}'", valor.replace('\'', "'\\''"))
 }
 
 /// Valida que un archivo exista en disco.
@@ -335,8 +340,8 @@ mod tests {
     /* [119A-4] Referencia de imagen con tag fijo. */
     #[test]
     fn test_validate_image_ref_ok() {
-        assert!(validate_image_ref("ghcr.io/1ndoryu/task:abc1234").is_ok());
-        assert!(validate_image_ref("ghcr.io/1ndoryu/task:v1.2.3").is_ok());
+        assert!(validate_image_ref("ghcr.io/example/task:abc1234").is_ok());
+        assert!(validate_image_ref("ghcr.io/example/task:v1.2.3").is_ok());
     }
 
     /* [309A-1/F2] Convención laptop: cm-local/<sitio>:<sha> (sin registry,
@@ -349,22 +354,22 @@ mod tests {
 
     #[test]
     fn test_validate_image_ref_rechaza_latest() {
-        let result = validate_image_ref("ghcr.io/1ndoryu/task:latest");
+        let result = validate_image_ref("ghcr.io/example/task:latest");
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("latest"));
     }
 
     #[test]
     fn test_validate_image_ref_rechaza_sin_tag() {
-        assert!(validate_image_ref("ghcr.io/1ndoryu/task").is_err());
-        assert!(validate_image_ref("ghcr.io/1ndoryu/task:").is_err());
+        assert!(validate_image_ref("ghcr.io/example/task").is_err());
+        assert!(validate_image_ref("ghcr.io/example/task:").is_err());
         assert!(validate_image_ref("task:abc1234").is_err());
     }
 
     #[test]
     fn test_validate_image_ref_rechaza_espacios_y_no_ascii() {
-        assert!(validate_image_ref("ghcr.io/1ndoryu/mi app:abc").is_err());
-        assert!(validate_image_ref("ghcr.io/1ndoryu/taréa:abc").is_err());
+        assert!(validate_image_ref("ghcr.io/example/mi app:abc").is_err());
+        assert!(validate_image_ref("ghcr.io/example/taréa:abc").is_err());
     }
 
     #[test]
@@ -377,7 +382,7 @@ mod tests {
     fn rust_backup_guardrails_require_uploads_when_overridden() {
         let mut site = SiteConfig {
             nombre: "studio".to_string(),
-            dominio: "https://nakomi.studio".to_string(),
+            dominio: "https://ejemplo.test".to_string(),
             extra_domains: Vec::new(),
             target: None,
             stack_uuid: Some("uuid-demo".to_string()),

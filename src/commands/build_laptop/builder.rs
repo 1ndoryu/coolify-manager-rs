@@ -288,9 +288,11 @@ pub(super) async fn relevar_a_target(
     if !claves.contains(&clave_target) {
         claves.push(clave_target);
     }
-    let kh_laptop = std::fs::read_to_string(known_hosts_laptop()?).map_err(|e| {
-        CoolifyError::Validation(format!("No se pudo leer known_hosts del laptop: {e}"))
-    })?;
+    let kh_laptop = tokio::fs::read_to_string(known_hosts_laptop()?)
+        .await
+        .map_err(|e| {
+            CoolifyError::Validation(format!("No se pudo leer known_hosts del laptop: {e}"))
+        })?;
     let lineas_kh = lineas_known_hosts(&kh_laptop, &target.ip);
     if lineas_kh.is_empty() {
         return Err(CoolifyError::Validation(format!(
@@ -360,12 +362,12 @@ mod tests {
     /* Solo entran las líneas de la IP pedida, planas o con puerto; los hashes no casan. */
     #[test]
     fn known_hosts_filtra_por_ip_sin_hashes() {
-        let kh = "66.94.100.241 ssh-ed25519 AAAA1\n\
+        let kh = "203.0.113.10 ssh-ed25519 AAAA1\n\
                   |1|hash= ssh-ed25519 AAAA2\n\
-                  [66.94.100.241]:22 ssh-rsa AAAA3\n\
-                  89.117.16.170 ssh-ed25519 AAAA4\n\
-                  # comentario 66.94.100.241\n";
-        let lineas = lineas_known_hosts(kh, "66.94.100.241");
+                  [203.0.113.10]:22 ssh-rsa AAAA3\n\
+                  198.51.100.20 ssh-ed25519 AAAA4\n\
+                  # comentario 203.0.113.10\n";
+        let lineas = lineas_known_hosts(kh, "203.0.113.10");
         assert_eq!(lineas.len(), 2);
         assert!(lineas
             .iter()
@@ -381,8 +383,8 @@ mod tests {
             bytes: 1,
             sha256: "a".repeat(64),
         };
-        let kh = vec!["66.94.100.241 ssh-ed25519 AAAA1".to_string()];
-        let s = script_relevo_89(&imagen, "root@66.94.100.241", &kh, "/tmp/cm-relay-x.tgz");
+        let kh = vec!["203.0.113.10 ssh-ed25519 AAAA1".to_string()];
+        let s = script_relevo_89(&imagen, "root@203.0.113.10", &kh, "/tmp/cm-relay-x.tgz");
         assert!(s.contains("sha256sum"));
         assert!(s.contains("exit 20"));
         assert!(s.contains("UserKnownHostsFile"));

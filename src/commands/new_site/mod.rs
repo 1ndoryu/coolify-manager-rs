@@ -265,7 +265,7 @@ fn resolver_valores_rust(
     frontend_dir: Option<&str>,
 ) -> (String, String, String) {
     let repo = repo_url
-        .unwrap_or("https://github.com/1ndoryu/glory-rs.git")
+        .unwrap_or("https://github.com/example/glory-rs.git")
         .to_string();
     let bin = app_bin
         .map(str::to_string)

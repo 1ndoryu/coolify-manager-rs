@@ -262,7 +262,7 @@ pub struct SiteConfig {
     #[serde(rename = "frontendDir", default = "default_frontend_dir")]
     pub frontend_dir: String,
     /* [119A-4] Referencia de imagen precompilada (registry externo, p. ej.
-     * ghcr.io/1ndoryu/app:sha). Si está presente, deploy-service hace pull
+     * ghcr.io/example/app:sha). Si está presente, deploy-service hace pull
      * en vez de compilar en la VPS. None = ruta build clásica. */
     #[serde(rename = "imageRef", default)]
     pub image_ref: Option<String>,
@@ -397,7 +397,7 @@ mod tests {
     fn test_site_config_deserialize_full() {
         let json = r#"{
             "nombre": "cap",
-            "dominio": "https://cap.wandori.us",
+            "dominio": "https://cap.ejemplo.test",
             "stackUuid": "zkcc040cc0scock4kcooowkc",
             "gloryBranch": "ecommerce",
             "libraryBranch": "main",

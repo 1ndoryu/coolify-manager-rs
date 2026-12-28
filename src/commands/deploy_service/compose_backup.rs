@@ -13,7 +13,7 @@ pub(crate) fn backup_compose_locally(
 ) -> std::result::Result<(), CoolifyError> {
     validate_site_name(site_name)?;
     /* [119A-5] canonicalize delegado en join_segmento_seguro (valida slug + starts_with). */
-    let home = dirs::home_dir()
+    let home = crate::infra::home::home_dir()
         .ok_or_else(|| CoolifyError::Validation("No se pudo determinar HOME directory".into()))?;
     let base = home.join(".coolify-manager").join("compose-backups");
     let backup_dir = join_segmento_seguro(&base, site_name, "sitio")?;
@@ -34,6 +34,7 @@ pub(crate) fn backup_compose_locally(
     backups.sort_by_key(|e| e.file_name());
     while backups.len() > 5 {
         if let Some(old) = backups.first() {
+            // limpieza best-effort: si el backup viejo no se puede borrar, se sigue
             let _ = std::fs::remove_file(old.path());
         }
         backups.remove(0);
@@ -53,7 +54,7 @@ pub(crate) fn read_latest_compose_backup(
 ) -> std::result::Result<Option<String>, CoolifyError> {
     validate_site_name(site_name)?;
     /* [119A-5] canonicalize delegado en join_segmento_seguro. */
-    let home = dirs::home_dir()
+    let home = crate::infra::home::home_dir()
         .ok_or_else(|| CoolifyError::Validation("No se pudo determinar HOME directory".into()))?;
     let base = home.join(".coolify-manager").join("compose-backups");
     let backup_dir = join_segmento_seguro(&base, site_name, "sitio")?;

@@ -4,6 +4,10 @@
 
 #[path = "apoyo/cloudflare_api.rs"]
 pub mod cloudflare_api;
+#[path = "apoyo/color.rs"]
+pub mod color;
+#[path = "apoyo/home.rs"]
+pub mod home;
 #[path = "apoyo/contabo_api.rs"]
 pub mod contabo_api;
 pub mod coolify_api;

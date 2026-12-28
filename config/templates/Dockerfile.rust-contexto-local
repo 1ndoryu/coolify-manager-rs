@@ -87,7 +87,7 @@ COPY --from=backend /build/content /app/content
 RUN mkdir -p /app/data /app/uploads/avatars /app/uploads/content && \
     chown -R appuser:appuser /app
 
-RUN printf '#!/bin/sh\n# Corregir permisos en volumenes montados (Docker los crea como root)\nchown -R appuser:appuser /app/uploads /app/data 2>/dev/null || true\n# [235A-2] Configurar SSH si hay clave montada en /home/appuser/.ssh\nif [ -f /home/appuser/.ssh/id_ed25519 ]; then\n  chmod 600 /home/appuser/.ssh/id_ed25519 2>/dev/null || true\n  chown -R appuser:appuser /home/appuser/.ssh 2>/dev/null || true\nfi\nexec gosu appuser /app/app "$@"\n' > /usr/local/bin/entrypoint.sh && \
+RUN printf '#!/bin/sh\n# Corregir permisos en volumenes montados (Docker los crea como root)\nchown -R appuser:appuser /app/uploads /app/data 2>/dev/null || true\n# [235A-2] Configurar SSH si hay clave montada en /home/appuser/.ssh\nif [ -f /home/appuser/.ssh/id_ed25519 ]; then\n  chmod 600 /home/appuser/.ssh/id_ed25519 2>/dev/null || true\n  chown -R appuser:appuser /home/appuser/.ssh 2>/dev/null || true\nfi\nexec gosu appuser /app/app "$@"\n# privacidad:ignorar appuser es cuenta de servicio del contenedor\n' > /usr/local/bin/entrypoint.sh && \
     chmod +x /usr/local/bin/entrypoint.sh
 
 ENV STATIC_DIR=/app/dist

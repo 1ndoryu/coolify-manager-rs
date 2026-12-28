@@ -93,7 +93,7 @@ mod tests {
     fn report_with(details: Vec<&str>, fatal_log_detected: bool) -> HealthReport {
         HealthReport {
             site_name: "studio".to_string(),
-            url: "https://nakomi.studio/healthz".to_string(),
+            url: "https://ejemplo.test/healthz".to_string(),
             http_ok: false,
             app_ok: false,
             fatal_log_detected,

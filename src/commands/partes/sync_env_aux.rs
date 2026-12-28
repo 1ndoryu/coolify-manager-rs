@@ -1,5 +1,6 @@
 /* Bloque extraido a modulo propio para mantener el archivo bajo el tope de lineas. */
 use super::*;
+use crate::infra::color::{amarillo, cian, negrita, rojo, verde};
 
 pub(super) fn is_prefixed_coolify_target_key(key: &str) -> bool {
     let Some(rest) = key.strip_prefix("COOLIFY_VPS") else {
@@ -173,7 +174,7 @@ pub fn compute_diff(
     keys.sort();
 
     keys.into_iter()
-        .map(|key| {
+        .filter_map(|key| {
             let local_val = local.get(&key).cloned();
             let remote_val = remote.get(&key).cloned();
             let status = match (&local_val, &remote_val) {
@@ -181,14 +182,14 @@ pub fn compute_diff(
                 (Some(_), Some(_)) => DiffStatus::Changed,
                 (Some(_), None) => DiffStatus::LocalOnly,
                 (None, Some(_)) => DiffStatus::RemoteOnly,
-                (None, None) => unreachable!(),
+                (None, None) => return None,
             };
-            EnvDiff {
+            Some(EnvDiff {
                 key,
                 local: local_val,
                 remote: remote_val,
                 status,
-            }
+            })
         })
         .collect()
 }
@@ -230,7 +231,7 @@ pub fn print_diff(diffs: &[EnvDiff]) {
         .collect();
 
     if changed.is_empty() {
-        println!("{}", "Local y remoto estan sincronizados.".green().bold());
+        println!("{}", negrita(&verde("Local y remoto estan sincronizados.")));
         return;
     }
 
@@ -252,25 +253,25 @@ pub fn print_diff(diffs: &[EnvDiff]) {
                 let display = mostrar_valor(val, is_secret);
                 println!(
                     "  {} {} = {}",
-                    "+".green().bold(),
-                    d.key.green(),
-                    display.green()
+                    negrita(&verde("+")),
+                    verde(&d.key),
+                    verde(&display)
                 );
-                println!("    {} (solo local — no existe en Coolify)", "?".yellow());
+                println!("    {} (solo local — no existe en Coolify)", amarillo("?"));
             }
             DiffStatus::RemoteOnly => {
                 let val = d.remote.as_deref().unwrap_or("");
                 let display = mostrar_valor(val, is_secret);
-                println!("  {} {} = {}", "-".red().bold(), d.key.red(), display.red());
-                println!("    {} (solo remoto — no existe localmente)", "?".yellow());
+                println!("  {} {} = {}", negrita(&rojo("-")), rojo(&d.key), rojo(&display));
+                println!("    {} (solo remoto — no existe localmente)", amarillo("?"));
             }
             DiffStatus::Changed => {
                 let lv = d.local.as_deref().unwrap_or("");
                 let rv = d.remote.as_deref().unwrap_or("");
                 let (dl, dr) = (mostrar_valor(lv, is_secret), mostrar_valor(rv, is_secret));
-                println!("  {} {}", "~".yellow().bold(), d.key.yellow());
-                println!("    local:  {}", dl.yellow());
-                println!("    remoto: {}", dr.cyan());
+                println!("  {} {}", negrita(&amarillo("~")), amarillo(&d.key));
+                println!("    local:  {}", amarillo(&dl));
+                println!("    remoto: {}", cian(&dr));
             }
             DiffStatus::Same => {}
         }

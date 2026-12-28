@@ -406,7 +406,7 @@ mod network_recovery_tests {
     fn detects_rust_network_probe_failure_detail() {
         let report = health_manager::HealthReport {
             site_name: "studio".to_string(),
-            url: "https://nakomi.studio/api/health".to_string(),
+            url: "https://ejemplo.test/api/health".to_string(),
             http_ok: true,
             app_ok: false,
             fatal_log_detected: false,
@@ -488,9 +488,9 @@ mod network_recovery_tests {
     fn persiste_image_ref_tras_deploy_laptop() {
         use std::io::Write as _;
         let json = r#"{
-            "vps": {"ip": "1.2.3.4", "user": "root"},
+            "vps": {"ip": "192.0.2.10", "user": "root"},
             "coolify": {
-                "baseUrl": "http://1.2.3.4:8000",
+                "baseUrl": "http://192.0.2.10:8000",
                 "apiToken": "test-token",
                 "serverUuid": "srv-1",
                 "projectUuid": "proj-1"

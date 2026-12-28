@@ -206,7 +206,7 @@ async fn preparar(
     let repo_url = site
         .repo_url
         .as_deref()
-        .unwrap_or("https://github.com/1ndoryu/glory-rs.git");
+        .unwrap_or("https://github.com/example/glory-rs.git");
 
     /* [14AA-1/F4] builder + repoLocal: el contexto de build son bundles git de la copia
      * local del sitio y del framework pinado; no se usa GitHub ni el VPS 66. El workdir

@@ -8,7 +8,7 @@
 use crate::domain::StackTemplate;
 use crate::error::CoolifyError;
 
-use colored::Colorize;
+use crate::infra::color::{rojo, verde};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -178,14 +178,14 @@ pub fn print_required_env_status(statuses: &[RequiredEnvStatus]) {
     println!("Variables requeridas:");
     for status in statuses {
         let local = if status.local_present {
-            "local OK".green()
+            verde("local OK")
         } else {
-            "local FALTA".red()
+            rojo("local FALTA")
         };
         let remote = if status.remote_present {
-            "Coolify OK".green()
+            verde("Coolify OK")
         } else {
-            "Coolify FALTA".red()
+            rojo("Coolify FALTA")
         };
         println!(
             "  - {} ({}) — {}, {}",

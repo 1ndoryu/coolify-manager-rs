@@ -18,7 +18,7 @@ function elapsed() {
 echo "=== DIAGNOSTICO TIMING WP ===\n\n";
 
 /* Simular request HTTP */
-$_SERVER['HTTP_HOST'] = 'wordpress-x0w800c40wgww4k888gw8s8s.66.94.100.241.sslip.io';
+$_SERVER['HTTP_HOST'] = 'wordpress-x0w800c40wgww4k888gw8s8s.203.0.113.10.sslip.io';
 $_SERVER['REQUEST_URI'] = '/';
 $_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
 $_SERVER['REQUEST_METHOD'] = 'GET';

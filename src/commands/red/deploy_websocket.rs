@@ -101,7 +101,7 @@ pub async fn execute(config_path: &Path, site_name: &str) -> std::result::Result
             dockerfile_inline: |
                 FROM oven/bun:1
                 WORKDIR /app
-                RUN bun -e "const r=await fetch('https://raw.githubusercontent.com/1ndoryu/glorytemplate/{glory_branch}/websocket-server/server.ts');if(!r.ok)throw new Error('Fetch failed: '+r.status);await Bun.write('server.ts',await r.text())"
+                RUN bun -e "const r=await fetch('https://raw.githubusercontent.com/example/glorytemplate/{glory_branch}/websocket-server/server.ts');if(!r.ok)throw new Error('Fetch failed: '+r.status);await Bun.write('server.ts',await r.text())"
                 EXPOSE 8080
                 CMD ["bun", "run", "server.ts"]
         environment:

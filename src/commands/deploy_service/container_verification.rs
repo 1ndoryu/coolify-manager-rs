@@ -94,7 +94,7 @@ pub(crate) async fn verify_container_volumes(
 /* [incident-2026-07-01] M10: Verificar que PostgreSQL tiene su volumen de datos persistente.
  * Si el contenedor postgres no tiene /var/lib/postgresql/data montado en un named volume,
  * los datos se pierden al recrear el contenedor. Esto causó pérdida total de datos en
- * nakomi.studio el 2026-07-01.
+ * ejemplo.test el 2026-07-01.
  * Verifica inspeccionando los mounts del contenedor postgres via docker inspect. */
 pub(crate) async fn verify_postgres_data_volume(
     ssh: &SshClient,

@@ -116,7 +116,7 @@ mod tests {
     app:
         image: demo
         environment:
-            COOLIFY_VPS1_BASE_URL: 'http://66.94.100.241:8000'
+            COOLIFY_VPS1_BASE_URL: 'http://203.0.113.10:8000'
 "#;
 
         let sync = upsert_service_environment_entries(
@@ -132,7 +132,7 @@ mod tests {
         assert!(sync.inserted_keys.is_empty());
         assert_eq!(sync.updated_keys, vec!["COOLIFY_VPS1_BASE_URL".to_string()]);
         assert!(sync.content.contains("http://coolify:8080"));
-        assert!(!sync.content.contains("66.94.100.241"));
+        assert!(!sync.content.contains("203.0.113.10"));
     }
 
     #[test]
@@ -147,13 +147,13 @@ mod tests {
 "#;
 
         let sync =
-            ensure_service_volume_entry(compose, "app", "/root/studio-ssh:/home/appuser/.ssh")
+            ensure_service_volume_entry(compose, "app", "/root/studio-ssh:/home/appuser/.ssh") // privacidad:ignorar appuser es cuenta de servicio del contenedor
                 .expect("volume sync should succeed");
 
         assert!(sync.changed);
         assert!(sync
             .content
-            .contains("- '/root/studio-ssh:/home/appuser/.ssh'"));
+            .contains("- '/root/studio-ssh:/home/appuser/.ssh'")); // privacidad:ignorar appuser es cuenta de servicio del contenedor
         assert!(sync.content.contains("environment:"));
     }
 
@@ -163,11 +163,11 @@ mod tests {
     app:
         image: demo
         volumes:
-            - '/root/studio-ssh:/home/appuser/.ssh'
+            - '/root/studio-ssh:/home/appuser/.ssh' # privacidad:ignorar appuser es cuenta de servicio del contenedor
 "#;
 
         let sync =
-            ensure_service_volume_entry(compose, "app", "/root/studio-ssh:/home/appuser/.ssh")
+            ensure_service_volume_entry(compose, "app", "/root/studio-ssh:/home/appuser/.ssh") // privacidad:ignorar appuser es cuenta de servicio del contenedor
                 .expect("volume sync should succeed");
 
         assert!(!sync.changed);
@@ -180,18 +180,18 @@ mod tests {
     app:
         image: demo
         volumes:
-            - '/root/studio-ssh:/home/appuser/.ssh:ro'
+            - '/root/studio-ssh:/home/appuser/.ssh:ro' # privacidad:ignorar appuser es cuenta de servicio del contenedor
 "#;
 
         let sync =
-            ensure_service_volume_entry(compose, "app", "/root/studio-ssh:/home/appuser/.ssh")
+            ensure_service_volume_entry(compose, "app", "/root/studio-ssh:/home/appuser/.ssh") // privacidad:ignorar appuser es cuenta de servicio del contenedor
                 .expect("volume sync should succeed");
 
         assert!(sync.changed);
         assert!(sync
             .content
-            .contains("- '/root/studio-ssh:/home/appuser/.ssh'"));
-        assert!(!sync.content.contains(":/home/appuser/.ssh:ro"));
+            .contains("- '/root/studio-ssh:/home/appuser/.ssh'")); // privacidad:ignorar appuser es cuenta de servicio del contenedor
+        assert!(!sync.content.contains(":/home/appuser/.ssh:ro")); // privacidad:ignorar appuser es cuenta de servicio del contenedor
     }
 
     #[test]

@@ -1,6 +1,5 @@
 use super::rust_autoheal::{
     command_output_summary, is_rust_network_probe_failure, recover_rust_network_probe_failure,
-    shell_single_quote,
 };
 use crate::config::Settings;
 use crate::error::CoolifyError;
@@ -103,8 +102,11 @@ pub(crate) async fn verify_postgres(
     }
 
     tracing::info!("Postgres no esta corriendo, iniciando...");
-    let start_cmd = format!("cd {} && docker compose up -d postgres 2>&1", service_dir);
-    ssh.execute(&start_cmd).await?;
+    ssh.execute(&format!(
+        "cd {} && docker compose up -d postgres 2>&1",
+        crate::infra::validation::sh_quote(service_dir)
+    ))
+    .await?;
 
     /* Esperar hasta 60s a que postgres este healthy */
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
@@ -183,17 +185,18 @@ pub(crate) async fn ensure_app_coolify_network(
     service_dir: &str,
     compose_service: &str,
 ) -> std::result::Result<(), CoolifyError> {
-    let service_dir_quoted = shell_single_quote(service_dir);
-    let compose_service_quoted = shell_single_quote(compose_service);
-    let command = format!(
-        "cd {service_dir_quoted} || exit 2; \
-         cid=$(docker compose ps -q {compose_service_quoted} 2>/dev/null || true); \
-         if [ -z \"$cid\" ]; then echo 'WARN: app container missing for coolify network'; exit 0; fi; \
-         if ! docker network inspect coolify >/dev/null 2>&1; then echo 'WARN: coolify network missing'; exit 0; fi; \
-         docker network connect coolify \"$cid\" 2>/dev/null || true; \
-         if docker exec \"$cid\" getent hosts coolify >/dev/null 2>&1; then echo 'coolify network ready'; else echo 'WARN: coolify hostname unresolved from app'; fi"
-    );
-    let result = ssh.execute(&command).await?;
+    let result = ssh
+        .execute(&format!(
+            "cd {} || exit 2; \
+             cid=$(docker compose ps -q {} 2>/dev/null || true); \
+             if [ -z \"$cid\" ]; then echo 'WARN: app container missing for coolify network'; exit 0; fi; \
+             if ! docker network inspect coolify >/dev/null 2>&1; then echo 'WARN: coolify network missing'; exit 0; fi; \
+             docker network connect coolify \"$cid\" 2>/dev/null || true; \
+             if docker exec \"$cid\" getent hosts coolify >/dev/null 2>&1; then echo 'coolify network ready'; else echo 'WARN: coolify hostname unresolved from app'; fi",
+            crate::infra::validation::sh_quote(service_dir),
+            crate::infra::validation::sh_quote(compose_service)
+        ))
+        .await?;
     if !result.success() {
         return Err(CoolifyError::Validation(format!(
             "No se pudo conectar app a la red interna de Coolify: {}",
@@ -254,8 +257,8 @@ mod tests {
     #[test]
     fn b0_extrae_host_de_url_salud() {
         assert_eq!(
-            extraer_host_salud("https://cm-test-119a2.wandori.us/api/health"),
-            "cm-test-119a2.wandori.us"
+            extraer_host_salud("https://cm-test-119a2.ejemplo.test/api/health"),
+            "cm-test-119a2.ejemplo.test"
         );
         assert_eq!(extraer_host_salud("https://example.com"), "example.com");
         assert_eq!(
@@ -263,8 +266,8 @@ mod tests {
             "example.com:8080"
         );
         assert_eq!(
-            extraer_host_salud("cm-test-119a2.wandori.us/api/health"),
-            "cm-test-119a2.wandori.us"
+            extraer_host_salud("cm-test-119a2.ejemplo.test/api/health"),
+            "cm-test-119a2.ejemplo.test"
         );
         assert_eq!(extraer_host_salud(""), "");
     }

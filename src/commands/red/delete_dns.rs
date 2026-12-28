@@ -23,11 +23,11 @@ pub struct DeleteDnsArgs {
     #[arg(long)]
     pub provider: String,
 
-    /// Zona DNS (p.ej. wandori.us)
+    /// Zona DNS (p.ej. ejemplo.test)
     #[arg(long)]
     pub zone: String,
 
-    /// Registro: nombre relativo (cm-test-b4) o FQDN (cm-test-b4.wandori.us)
+    /// Registro: nombre relativo (cm-test-b4) o FQDN (cm-test-b4.ejemplo.test)
     #[arg(long)]
     pub name: String,
 

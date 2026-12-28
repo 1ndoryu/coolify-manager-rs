@@ -122,13 +122,13 @@ pub async fn run(settings: &Settings, args: &RegistryLoginArgs) -> Result<(), Co
     let tmp_name = format!("cm-reglogin-{}.token", nanos);
     validation::validar_segmento_ruta(&tmp_name, "temporal")?;
     let local_tmp = validation::join_segmento_seguro(&std::env::temp_dir(), &tmp_name, "temporal")?;
-    std::fs::write(&local_tmp, token.as_bytes())?;
+    tokio::fs::write(&local_tmp, token.as_bytes()).await?;
     // [119A-4] Limpieza local inmediata tras la subida (el remoto se borra
     // en el propio comando remoto, falle o no el login).
     let subida = ssh
         .upload_file_streamed(&local_tmp, "/tmp/cm-registry-token")
         .await;
-    let _ = std::fs::remove_file(&local_tmp);
+    let _ = tokio::fs::remove_file(&local_tmp).await; // limpieza best-effort del token temporal local
     subida?;
 
     /* 0600 + login por stdin + borrado garantizado del temporal remoto. */
@@ -167,7 +167,7 @@ mod tests {
     #[test]
     fn test_validar_token_shell_acepta_host_y_usuario() {
         assert!(validar_token_shell("ghcr.io").is_ok());
-        assert!(validar_token_shell("1ndoryu").is_ok());
+        assert!(validar_token_shell("example").is_ok());
         assert!(validar_token_shell("registry.local:5000").is_ok());
     }
 
@@ -189,9 +189,9 @@ mod pruebas_d2 {
 
     #[test]
     fn ghcr_sin_token_falla_cerrado() {
-        assert!(exigir_token_si_ghcr("ghcr.io/1ndoryu/sitio:abc123", None).is_err());
-        assert!(exigir_token_si_ghcr("ghcr.io/1ndoryu/sitio:abc123", Some("  ")).is_err());
-        assert!(exigir_token_si_ghcr("ghcr.io/1ndoryu/sitio:abc123", Some("tok")).is_ok());
+        assert!(exigir_token_si_ghcr("ghcr.io/example/sitio:abc123", None).is_err());
+        assert!(exigir_token_si_ghcr("ghcr.io/example/sitio:abc123", Some("  ")).is_err());
+        assert!(exigir_token_si_ghcr("ghcr.io/example/sitio:abc123", Some("tok")).is_ok());
         assert!(exigir_token_si_ghcr("cm-local/sitio:abc123", None).is_ok());
     }
 }

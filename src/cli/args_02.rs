@@ -65,7 +65,7 @@ pub struct DeleteDnsArgs {
     #[arg(long)]
     pub provider: String,
 
-    /// Zona DNS (p.ej. wandori.us)
+    /// Zona DNS (p.ej. ejemplo.test)
     #[arg(long)]
     pub zone: String,
 

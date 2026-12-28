@@ -54,7 +54,7 @@ pub(crate) async fn sync_compose(
             let repo_url = site
                 .repo_url
                 .as_deref()
-                .unwrap_or("https://github.com/1ndoryu/glory-rs.git");
+                .unwrap_or("https://github.com/example/glory-rs.git");
             let vars = template_engine::rust_vars_full(
                 &site.dominio,
                 &site.glory_branch,
@@ -125,7 +125,7 @@ async fn sync_compose_image(
     let repo_url = site
         .repo_url
         .as_deref()
-        .unwrap_or("https://github.com/1ndoryu/glory-rs.git");
+        .unwrap_or("https://github.com/example/glory-rs.git");
     let mut compose_vars = template_engine::with_image_ref(
         template_engine::rust_vars_full(
             &site.dominio,
@@ -320,7 +320,7 @@ async fn sync_compose_rust(
         current_compose,
         site.repo_url
             .as_deref()
-            .unwrap_or("https://github.com/1ndoryu/glory-rs.git"),
+            .unwrap_or("https://github.com/example/glory-rs.git"),
         &site.glory_branch,
         &site.dominio,
         &site.app_bin,

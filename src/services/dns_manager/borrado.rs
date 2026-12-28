@@ -167,7 +167,7 @@ pub async fn delete_site_dns(
 }
 
 /* [B4-4] Borrado de un registro huérfano sin sitio en settings (p.ej. restos de
- * B4: `A cm-test-b4.wandori.us`). El nombre acepta relativo o FQDN. */
+ * B4: `A cm-test-b4.ejemplo.test`). El nombre acepta relativo o FQDN. */
 pub async fn delete_orphan_dns(
     settings: &Settings,
     provider_name: &str,

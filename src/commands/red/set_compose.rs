@@ -201,7 +201,7 @@ async fn verificar_compose_fijado(
 mod tests {
     use super::*;
 
-    const BASE: &str = "services:\n  pulse:\n    image: ghcr.io/1ndoryu/glory-pulse:sha-804f306\n";
+    const BASE: &str = "services:\n  pulse:\n    image: ghcr.io/example/glory-pulse:sha-804f306\n";
 
     #[test]
     fn compose_valido_pasa() {
@@ -241,7 +241,7 @@ mod tests {
     fn marcador_extrae_primera_imagen() {
         assert_eq!(
             extraer_marcador_imagen(BASE),
-            Some("ghcr.io/1ndoryu/glory-pulse:sha-804f306".to_string())
+            Some("ghcr.io/example/glory-pulse:sha-804f306".to_string())
         );
         assert_eq!(extraer_marcador_imagen("services:\n"), None);
     }

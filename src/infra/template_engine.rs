@@ -279,10 +279,10 @@ mod tests {
             "glory-backend",
             "frontend",
         );
-        let vars = with_image_ref(base, "ghcr.io/1ndoryu/task:abc1234");
+        let vars = with_image_ref(base, "ghcr.io/example/task:abc1234");
         assert_eq!(
             vars.get("IMAGE_REF").unwrap(),
-            "ghcr.io/1ndoryu/task:abc1234"
+            "ghcr.io/example/task:abc1234"
         );
         assert!(vars.contains_key("DOMAIN_CLEAN"));
     }
@@ -324,7 +324,7 @@ mod tests {
     fn test_kamples_vars_includes_pg() {
         let vars = kamples_vars(&VarsKamples {
             base: VarsTema {
-                domain: "https://kamples.com",
+                domain: "https://ejemplo.test",
                 db_password: "p",
                 root_password: "r",
                 theme_repo: "repo",
@@ -339,8 +339,8 @@ mod tests {
         assert!(vars.contains_key("DOMAIN"));
         assert!(vars.contains_key("WS_INTERNAL_SECRET"));
         assert!(vars.contains_key("WS_TICKET_SECRET"));
-        assert_eq!(vars.get("WS_DOMAIN").unwrap(), "https://ws.kamples.com");
-        assert_eq!(vars.get("WS_PUBLIC_URL").unwrap(), "wss://ws.kamples.com");
+        assert_eq!(vars.get("WS_DOMAIN").unwrap(), "https://ws.ejemplo.test");
+        assert_eq!(vars.get("WS_PUBLIC_URL").unwrap(), "wss://ws.ejemplo.test");
         assert_eq!(vars.get("GLORY_BRANCH").unwrap(), "main-kamples");
     }
 
@@ -382,7 +382,7 @@ mod tests {
 
     /* [234B] Test de regresión: el template real rust-stack.yaml debe renderizar
      * TODAS las reglas Host() con backticks. Sin backticks Traefik rechaza la regla
-     * ("agape.wandori.us is not defined") y el sitio queda sin cert HTTPS — ocurrió
+     * ("agape.ejemplo.test is not defined") y el sitio queda sin cert HTTPS — ocurrió
      * en el despliegue real de agape. */
     #[test]
     fn test_rust_stack_template_host_rules_have_backticks() {
@@ -391,9 +391,9 @@ mod tests {
         let template = std::fs::read_to_string(&template_path)
             .unwrap_or_else(|e| panic!("no se pudo leer rust-stack.yaml: {e}"));
         let vars = rust_vars_full(
-            "https://agape.wandori.us",
+            "https://agape.ejemplo.test",
             "ong-agape",
-            "https://github.com/1ndoryu/ong-agape.git",
+            "https://github.com/example/ong-agape.git",
             "agape",
             &[],
             "ong-agame-backend",
@@ -412,8 +412,8 @@ mod tests {
             rendered
         );
         assert!(
-            rendered.contains("Host(`agape.wandori.us`)"),
-            "La regla principal no usa Host(`agape.wandori.us`):\n{}",
+            rendered.contains("Host(`agape.ejemplo.test`)"),
+            "La regla principal no usa Host(`agape.ejemplo.test`):\n{}",
             rendered
         );
     }
@@ -424,7 +424,7 @@ mod tests {
         let cases = vec![
             ("https://example.com", "example.com"),
             ("http://sub.domain.co.uk", "sub.domain.co.uk"),
-            ("https://nakomi.studio/", "nakomi.studio"),
+            ("https://ejemplo.test/", "ejemplo.test"),
         ];
         for (input, expected) in cases {
             let vars = rust_vars_with_extra_domains(input, "main", "repo", "test", &[]);

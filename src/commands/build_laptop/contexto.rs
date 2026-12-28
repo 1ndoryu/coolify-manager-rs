@@ -17,7 +17,7 @@ use contexto_aux::*;
 
 pub(super) const PLANTILLA_CONTEXTO_LOCAL: &str =
     include_str!("../../../config/templates/Dockerfile.rust-contexto-local");
-pub(super) const FRAMEWORK_REPO: &str = "https://github.com/1ndoryu/glory-rs-framework.git";
+pub(super) const FRAMEWORK_REPO: &str = "https://github.com/example/glory-rs-framework.git";
 /* SHA pinado del framework. FRAMEWORK_TREE es su árbol: lo que verifica la VPS de build
  * (default de ARG FRAMEWORK_TREE en la plantilla; test abajo). */
 pub(super) const FRAMEWORK_SHA: &str = "f2419479555e7c8a737ea102a00a4782f79eae34";
@@ -116,8 +116,8 @@ async fn empaquetar_app(
         );
     }
 
-    /* git bundle create no sobrescribe de forma fiable: se borra el anterior. */
     let ds = destino.to_string_lossy().into_owned();
+    // git bundle create no sobrescribe de forma fiable: se borra el anterior.
     let _ = tokio::fs::remove_file(destino).await;
     exito(
         git(
@@ -229,6 +229,7 @@ async fn empaquetar_framework(
     )?;
 
     let ds = destino.to_string_lossy().into_owned();
+    // git bundle create no sobrescribe de forma fiable: se borra el anterior.
     let _ = tokio::fs::remove_file(destino).await;
     exito(
         git(

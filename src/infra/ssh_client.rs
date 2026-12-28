@@ -256,11 +256,15 @@ impl SshClient {
         timeout_secs: u64,
     ) -> std::result::Result<CommandOutput, CoolifyError> {
         /* Lanzar en background con nohup; el log termina con EXIT_CODE:N */
+        let interior = format!(
+            "{} > {} 2>&1; echo EXIT_CODE:$? >> {}",
+            command,
+            crate::infra::validation::sh_quote(log_file),
+            crate::infra::validation::sh_quote(log_file),
+        );
         let launch_cmd = format!(
-            "nohup sh -c '{} > {} 2>&1; echo EXIT_CODE:$? >> {}' > /dev/null 2>&1 & echo LAUNCHED",
-            command.replace('\'', "'\\''"),
-            log_file,
-            log_file,
+            "nohup sh -c {} > /dev/null 2>&1 & echo LAUNCHED",
+            crate::infra::validation::sh_quote(&interior),
         );
         let launch = self.execute(&launch_cmd).await?;
         if !launch.stdout.contains("LAUNCHED") {
@@ -357,11 +361,13 @@ impl SshClient {
     ) -> std::result::Result<CommandOutput, CoolifyError> {
         const MAX_FAILS: u32 = 5;
         let primero = self.execute(&format!("tail -3 {} 2>/dev/null", log_file)).await;
-        if primero.is_ok() {
-            *failures = 0;
-            return Ok(primero.unwrap_or_else(|_| unreachable!("resultado ya verificado")));
-        }
-        let err = primero.err().map(|e| e.to_string()).unwrap_or_default();
+        let err = match primero {
+            Ok(out) => {
+                *failures = 0;
+                return Ok(out);
+            }
+            Err(e) => e.to_string(),
+        };
         *failures += 1;
         tracing::warn!("SSH poll fallo ({}/{MAX_FAILS}): {err}", *failures);
         if *failures >= MAX_FAILS {
@@ -377,9 +383,9 @@ Error: {err}",
             )));
         }
         let segundo = self.execute(&format!("tail -3 {} 2>/dev/null", log_file)).await;
-        if segundo.is_ok() {
+        if let Ok(out) = segundo {
             *failures = 0;
-            return Ok(segundo.unwrap_or_else(|_| unreachable!("resultado ya verificado")));
+            return Ok(out);
         }
         *failures += 1;
         Err(CoolifyError::Validation(format!(
@@ -400,7 +406,7 @@ Error: {err}",
             return key.clone();
         }
         /* Ruta por defecto de SSH key */
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::infra::home::home_dir() {
             let default_key = home.join(".ssh").join("id_ed25519");
             if default_key.exists() {
                 return default_key.display().to_string();
@@ -444,8 +450,8 @@ mod tests {
 
     #[test]
     fn test_ssh_client_creation() {
-        let client = SshClient::new("1.2.3.4", "root", None, None);
-        assert_eq!(client.host, "1.2.3.4");
+        let client = SshClient::new("192.0.2.10", "root", None, None);
+        assert_eq!(client.host, "192.0.2.10");
         assert_eq!(client.user, "root");
         assert!(client.session.is_none());
         /* [299A-1] Sin connect() no hay sonda: el guard nace desactivado
