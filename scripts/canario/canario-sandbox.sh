@@ -79,6 +79,30 @@ else
   fallo "--help (rc=$HELP_RC)"
 fi
 
+if "$BIN" validate --help >/dev/null 2>&1; then
+  printf 'version = 1\n' >"$CERO/pier.toml"
+  if (cd "$CERO" && timeout 15 "$BIN" validate pier.toml >/dev/null 2>&1); then
+    ok "pier.toml valido aceptado"
+  else
+    fallo "pier.toml valido rechazado"
+  fi
+  printf 'version = 1\n[[servers]]\nname = "principal"\nhost = "203.0.113.10"\nuser = "deploy"\nssh_password = "claro-123"\n' >"$CERO/pier.toml"
+  if (cd "$CERO" && timeout 15 "$BIN" validate pier.toml >/dev/null 2>&1); then
+    fallo "secreto en claro aceptado"
+  else
+    ok "secreto en claro rechazado"
+  fi
+  printf 'esto no es toml [[[\n' >"$CERO/pier.toml"
+  if (cd "$CERO" && timeout 15 "$BIN" validate pier.toml >/dev/null 2>&1); then
+    fallo "pier.toml invalido aceptado"
+  else
+    ok "pier.toml invalido rechazado"
+  fi
+  rm -f "$CERO/pier.toml"
+else
+  pendiente "pier.toml valido/invalido (PR-006: subcomando validate aun no existe)"
+fi
+
 printf '%s\n%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"canario-v1","version":"1.0"}}}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \

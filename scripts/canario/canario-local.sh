@@ -110,11 +110,17 @@ else
 fi
 
 if "$BIN" validate --help >/dev/null 2>&1; then
-  printf 'x = 1\n' >"$CERO/pier.toml"
+  printf 'version = 1\n' >"$CERO/pier.toml"
   if (cd "$CERO" && timeout 15 "$BIN" validate pier.toml >/dev/null 2>&1); then
     ok "pier.toml valido aceptado"
   else
     fallo "pier.toml valido rechazado"
+  fi
+  printf 'version = 1\n[[servers]]\nname = "principal"\nhost = "203.0.113.10"\nuser = "deploy"\nssh_password = "claro-123"\n' >"$CERO/pier.toml"
+  if (cd "$CERO" && timeout 15 "$BIN" validate pier.toml >/dev/null 2>&1); then
+    fallo "secreto en claro aceptado"
+  else
+    ok "secreto en claro rechazado"
   fi
   printf 'esto no es toml [[[\n' >"$CERO/pier.toml"
   if (cd "$CERO" && timeout 15 "$BIN" validate pier.toml >/dev/null 2>&1); then

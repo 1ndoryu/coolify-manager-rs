@@ -289,6 +289,12 @@ pub enum Command {
     /// Cambia rápidamente una variable de entorno en Coolify (para mitigación de incidentes)
     EnvToggle(EnvToggleArgs),
 
+    /// Valida un manifiesto pier.toml con esquema estricto (sin secretos en claro)
+    Validate(ValidateArgs),
+
+    /// Importa settings.json a un manifiesto pier.toml portable (secretos como env:VAR)
+    ImportSettings(ImportSettingsArgs),
+
     /// Muestra la ruta de settings.json resuelta por el binario actual
     GetConfigPath,
 }

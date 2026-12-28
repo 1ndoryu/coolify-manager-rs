@@ -67,7 +67,25 @@ pub(super) fn detect_list_entry_indent(
 pub(super) fn parse_compose_volume_entry(line: &str) -> Option<String> {
     let trimmed = line.trim();
     let value = trimmed.strip_prefix("- ")?.trim();
+    let value = strip_inline_comment(value).trim();
     Some(value.trim_matches('"').trim_matches('\'').to_string())
+}
+
+/// Quita un comentario YAML inline (` # ...`) que no este dentro de comillas.
+fn strip_inline_comment(value: &str) -> &str {
+    let mut comilla: Option<char> = None;
+    let mut anterior_espacio = true;
+    for (indice, caracter) in value.char_indices() {
+        match comilla {
+            Some(abierta) if caracter == abierta => comilla = None,
+            Some(_) => {}
+            None if caracter == '\'' || caracter == '"' => comilla = Some(caracter),
+            None if caracter == '#' && anterior_espacio => return &value[..indice],
+            None => {}
+        }
+        anterior_espacio = caracter.is_whitespace();
+    }
+    value
 }
 
 pub(super) fn compose_volume_target_from_line(line: &str) -> Option<String> {

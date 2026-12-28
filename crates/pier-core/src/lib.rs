@@ -9,3 +9,4 @@ pub mod env_loader;
 pub mod error;
 pub mod infra;
 pub mod logging;
+pub mod manifest;

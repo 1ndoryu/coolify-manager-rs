@@ -25,5 +25,8 @@ pier-coolify.workspace = true
 pier-legacy.workspace = true
 pier-mcp.workspace = true
 
+[dev-dependencies]
+tempfile.workspace = true
+
 [lints]
 workspace = true
