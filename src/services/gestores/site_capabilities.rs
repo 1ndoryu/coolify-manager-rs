@@ -115,18 +115,6 @@ pub fn resolve(site: &SiteConfig) -> SiteCapabilities {
             supports_theme_git: true,
             requires_local_build: false,
         },
-        StackTemplate::Minecraft => SiteCapabilities {
-            app_name_hint: "minecraft",
-            app_image_hint: "itzg/minecraft-server",
-            persistent_paths: if site.backup_policy.source_paths.is_empty() {
-                vec!["/data".to_string()]
-            } else {
-                site.backup_policy.source_paths.clone()
-            },
-            database_bindings: Vec::new(),
-            supports_theme_git: false,
-            requires_local_build: false,
-        },
         StackTemplate::Rust => SiteCapabilities {
             app_name_hint: "app",
             app_image_hint: "glory",

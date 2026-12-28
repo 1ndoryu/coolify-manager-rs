@@ -344,12 +344,6 @@ mod tests {
         assert_eq!(vars.get("GLORY_BRANCH").unwrap(), "main-kamples");
     }
 
-    #[test]
-    fn test_minecraft_vars() {
-        let vars = minecraft_vars("survival");
-        assert_eq!(vars.get("SERVER_NAME").unwrap(), "survival");
-    }
-
     /* [04A-1] M6: Test que verifica que TODAS las reglas Host() generadas
      * por rust_extra_domain_labels tienen backticks. Previene regresión de E4
      * (backticks faltantes en Traefik → 404 silencioso).

@@ -22,15 +22,3 @@ pub fn default_template() -> StackTemplate {
     StackTemplate::Wordpress
 }
 
-pub fn default_mc_memory() -> String {
-    "1536M".to_string()
-}
-
-pub fn default_mc_players() -> u32 {
-    20
-}
-
-pub fn default_mc_difficulty() -> u32 {
-    2
-}
-

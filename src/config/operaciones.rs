@@ -40,14 +40,6 @@ impl Settings {
             .ok_or_else(|| CoolifyError::SiteNotFound(name.to_string()))
     }
 
-    /// Busca un servidor Minecraft por nombre.
-    pub fn get_minecraft(&self, name: &str) -> std::result::Result<&MinecraftServer, CoolifyError> {
-        self.minecraft
-            .iter()
-            .find(|m| m.server_name == name)
-            .ok_or_else(|| CoolifyError::SiteNotFound(format!("minecraft:{name}")))
-    }
-
     pub fn get_target(
         &self,
         name: &str,

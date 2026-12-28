@@ -130,12 +130,12 @@ Además del target principal, `settings.json` puede declarar targets secundarios
         {
             "name": "standby-vps2",
             "vps": {
-                "ip": "173.249.50.44",
+                "ip": "203.0.113.10",
                 "user": "root",
                 "sshKey": "C:/Users/user/.ssh/vps2_backup.pem"
             },
             "coolify": {
-                "baseUrl": "http://173.249.50.44:8000",
+                "baseUrl": "http://203.0.113.10:8000",
                 "apiToken": "${VPS2_COOLIFY_TOKEN}",
                 "serverUuid": "srv-destino",
                 "projectUuid": "proj-destino",
@@ -154,7 +154,7 @@ Además del target principal, `settings.json` puede declarar targets secundarios
                 "ssh": {
                     "allowRootKeyOnly": true,
                     "disablePasswordAuth": true,
-                    "trustedSourceIps": ["186.14.169.211"]
+                    "trustedSourceIps": ["203.0.113.25"]
                 },
                 "firewall": {
                     "enabled": true,
@@ -274,7 +274,7 @@ coolify-manager set-build-mode --name mi-rust --mode builder
 
 - `builder` falla cerrado: si el commit de la app no casa con el sha del tag o el árbol del framework no casa con `FRAMEWORK_TREE`, no se construye.
 - [D2] `buildTransfer=vps` esta prohibido y aborta antes de compilar (el relevo usaba ssh -A hacia terceros); el defecto es `laptop`. Los settings antiguos con `vps` fallaran con mensaje claro hasta cambiarlos a `laptop`.
-- Via efimera oficial (Pista 2): copia `templates/workflows/build-image.yml` a `.github/workflows/build-image.yml` en el repo del sitio (dispatch manual, runner Sengi Basic 4, cache BuildKit) y publica `ghcr.io/<owner>/<repo>:<sha>` sin PAT (GITHUB_TOKEN con packages:write). En la 66: `registry-login` con un PAT `packages:read` en `CM_REGISTRY_TOKEN` (fail-closed: sin token, `deploy-service --image` no arranca) y despliegue con `deploy-service --image ghcr.io/<owner>/<repo>:<sha>` (nunca latest).
+- Via efimera oficial (Pista 2): copia `config/templates/workflows/build-image.yml` a `.github/workflows/build-image.yml` en el repo del sitio (dispatch manual, runner Sengi Basic 4, cache BuildKit) y publica `ghcr.io/<owner>/<repo>:<sha>` sin PAT (GITHUB_TOKEN con packages:write). En la 66: `registry-login` con un PAT `packages:read` en `CM_REGISTRY_TOKEN` (fail-closed: sin token, `deploy-service --image` no arranca) y despliegue con `deploy-service --image ghcr.io/<owner>/<repo>:<sha>` (nunca latest).
 - Nota: el texto de ayuda de `set-build-mode --mode` lista solo `laptop | vps`; el código acepta además `builder` (`src/domain/mod.rs`). Pendiente de corregir el texto.
 - Retención en el taller (`cm-sweep`, **cada 15 min** desde el 2026-10-19; última línea de `/var/log/cm-sweep.log` = estado; techos 20 + 10 + 13 + 20 + 15 = 78 GB sobre un disco de 96). El nivel (0 mantenimiento ≥ 25 GB libres, 1 aviso, 2 suelo < 15 GB) solo cambia los umbrales de antigüedad. **Un build en marcha ya no salta la corrida:** solo se omite lo que necesita el lock de `cm-heavy` (targets e `incremental`); docker, `/tmp`, `/var/tmp` ajeno y cachés de casa se limpian igual.
 
@@ -955,7 +955,7 @@ coolify-manager switch-dns --name mi-sitio --target standby-vps2 --dry-run
 coolify-manager switch-dns --name mi-sitio --target standby-vps2
 
 # Conmutar a una IP explícita
-coolify-manager switch-dns --name mi-sitio --ip 173.249.50.44
+coolify-manager switch-dns --name mi-sitio --ip 203.0.113.10
 ```
 
 ---
@@ -1319,7 +1319,7 @@ Interfaz visual en React 19 + Tauri v2 con:
         "localDir": "backups",
         "remote": {
             "type": "sshremote",
-            "host": "10.0.0.20",
+            "host": "203.0.113.20",
             "user": "root",
             "sshKey": "C:/Users/user/.ssh/id_ed25519",
             "baseDir": "/backups/coolify-manager"
@@ -1358,12 +1358,12 @@ Interfaz visual en React 19 + Tauri v2 con:
         {
             "name": "standby-vps2",
             "vps": {
-                "ip": "10.0.0.20",
+                "ip": "203.0.113.20",
                 "user": "root",
                 "sshKey": "C:/Users/user/.ssh/id_ed25519"
             },
             "coolify": {
-                "baseUrl": "http://10.0.0.20:8000",
+                "baseUrl": "http://203.0.113.20:8000",
                 "apiToken": "${VPS2_COOLIFY_TOKEN}",
                 "serverUuid": "srv-destino",
                 "projectUuid": "proj-destino",

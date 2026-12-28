@@ -7,7 +7,7 @@
 use super::nombres::{normalize_record_name, printable_record_name, resolve_records_for_site};
 use super::tipos::{DnsSwitchAction, DnsSwitchReport, ObjetivoSwitch};
 use crate::config::{CloudflareDnsConfig, ContaboDnsConfig, DnsProviderKind, Settings};
-use crate::domain::{SiteConfig, StackTemplate};
+use crate::domain::SiteConfig;
 use crate::error::CoolifyError;
 use crate::infra::cloudflare_api::{CfDnsRecordPayload, CloudflareApiClient};
 use crate::infra::contabo_api::{ContaboApiClient, ContaboDnsRecordPayload};
@@ -37,12 +37,6 @@ async fn preparar_switch(
     target_ip: &str,
     dry_run: bool,
 ) -> std::result::Result<(crate::config::DnsProviderConfig, ObjetivoSwitch), CoolifyError> {
-    if site.template == StackTemplate::Minecraft {
-        return Err(CoolifyError::Validation(
-            "Minecraft queda fuera del failover DNS automático".to_string(),
-        ));
-    }
-
     let dns_config = site.dns_config.as_ref().ok_or_else(|| {
         CoolifyError::Validation(format!("Sitio '{}' sin dnsConfig", site.nombre))
     })?;

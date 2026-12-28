@@ -24,12 +24,6 @@ pub fn list_resources() -> Vec<Value> {
             "mimeType": "application/json"
         }),
         serde_json::json!({
-            "uri": "coolify://minecraft",
-            "name": "Minecraft",
-            "description": "Lista de servidores Minecraft configurados",
-            "mimeType": "application/json"
-        }),
-        serde_json::json!({
             "uri": "coolify://templates",
             "name": "Templates",
             "description": "Templates de Docker Compose disponibles",
@@ -62,22 +56,6 @@ pub async fn read_resource(uri: &str) -> std::result::Result<String, CoolifyErro
                 }))
                 .collect();
             Ok(serde_json::to_string_pretty(&sites).unwrap_or_default())
-        }
-
-        "coolify://minecraft" => {
-            let settings = Settings::load(&config_path)?;
-            let servers: Vec<Value> = settings
-                .minecraft
-                .iter()
-                .map(|m| serde_json::json!({
-                    "serverName": m.server_name,
-                    "stackUuid": m.stack_uuid,
-                    "memory": m.memory,
-                    "maxPlayers": m.max_players,
-                    "difficulty": m.difficulty
-                }))
-                .collect();
-            Ok(serde_json::to_string_pretty(&servers).unwrap_or_default())
         }
 
         "coolify://templates" => {
@@ -128,8 +106,7 @@ fn recurso_config(config_path: &std::path::Path) -> std::result::Result<String, 
             "defaultAdminEmail": settings.wordpress.default_admin_email
         },
         "glory": settings.glory,
-        "totalSitios": settings.sitios.len(),
-        "totalMinecraft": settings.minecraft.len()
+        "totalSitios": settings.sitios.len()
     });
     Ok(serde_json::to_string_pretty(&safe).unwrap_or_default())
 }

@@ -49,7 +49,7 @@ pub async fn migrate_site(
     .await?;
 
     let api = CoolifyApiClient::new(&target.coolify)?;
-    let stack_uuid = provision_target_stack(settings, site, target, &api).await?;
+    let stack_uuid = provision_target_stack(config_path, site, target, &api).await?;
 
     tokio::time::sleep(std::time::Duration::from_secs(30)).await;
 
@@ -201,12 +201,12 @@ fn shell_quote(value: &str) -> String {
 }
 
 pub async fn provision_target_stack(
-    settings: &Settings,
+    config_path: &Path,
     site: &SiteConfig,
     target: &DeploymentTargetConfig,
     api: &CoolifyApiClient,
 ) -> std::result::Result<String, CoolifyError> {
-    let compose_yaml = build_compose_for_site(settings, site)?;
+    let compose_yaml = build_compose_for_site(config_path, site)?;
     let result = api
         .create_stack(
             &site.nombre,
@@ -221,7 +221,7 @@ pub async fn provision_target_stack(
 }
 
 pub fn build_compose_for_site(
-    _settings: &Settings,
+    config_path: &Path,
     site: &SiteConfig,
 ) -> std::result::Result<String, CoolifyError> {
     let db_password = template_engine::generate_password(24);
@@ -246,7 +246,6 @@ pub fn build_compose_for_site(
                 pg_password: &pg_password,
             })
         }
-        crate::domain::StackTemplate::Minecraft => template_engine::minecraft_vars(&site.nombre),
         crate::domain::StackTemplate::Rust => {
             let repo_url = site
                 .repo_url
@@ -265,11 +264,12 @@ pub fn build_compose_for_site(
     /* [119A-5] canonicalize: template del enum StackTemplate (valores fijos). */
     let template_name = format!("{}-stack.yaml", site.template);
     validation::validar_segmento_ruta(&template_name, "template")?;
-    let template_file = validation::join_segmento_seguro(
-        std::path::Path::new("templates"),
-        &template_name,
-        "template",
-    )?;
+    let templates_base = config_path
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join("templates");
+    let template_file =
+        validation::join_segmento_seguro(&templates_base, &template_name, "template")?;
     if template_file.exists() {
         return template_engine::render_file(&template_file, &vars);
     }
@@ -291,7 +291,7 @@ mod tests {
         let target = DeploymentTargetConfig {
             name: "standby".to_string(),
             vps: VpsConfig {
-                ip: "1.2.3.4".to_string(),
+                ip: "192.0.2.10".to_string(),
                 user: "root".to_string(),
                 ssh_key: None,
                 ssh_password: None,

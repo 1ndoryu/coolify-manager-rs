@@ -79,13 +79,6 @@ pub fn kamples_vars(v: &VarsKamples<'_>) -> HashMap<String, String> {
     vars
 }
 
-/// Genera las variables para un stack de Minecraft.
-pub fn minecraft_vars(server_name: &str) -> HashMap<String, String> {
-    let mut vars = HashMap::new();
-    vars.insert("SERVER_NAME".to_string(), server_name.to_string());
-    vars
-}
-
 /// Genera las variables para un stack de Rust (Axum/Actix + PostgreSQL).
 /// Contraseñas se delegan a Coolify ($SERVICE_PASSWORD_*).
 pub fn rust_vars(

@@ -201,29 +201,6 @@ pub struct DbMigrateArgs {
 }
 
 #[derive(Args)]
-pub struct RestoreClientArgs {
-    /// Nombre del sitio
-    #[arg(short, long)]
-    pub name: String,
-
-    /// Email del admin para autenticarse
-    #[arg(long, default_value = "andoryyu@gmail.com")]
-    pub admin_email: String,
-
-    /// Password del admin
-    #[arg(long)]
-    pub admin_password: String,
-
-    /// Stripe subscription ID a vincular
-    #[arg(long)]
-    pub stripe_sub_id: Option<String>,
-
-    /// Solo verifica estado, no ejecuta bootstrap
-    #[arg(long, default_value_t = false)]
-    pub dry_run: bool,
-}
-
-#[derive(Args)]
 pub struct IncidentInvestigateArgs {
     /// Nombre del sitio
     #[arg(short, long)]

@@ -1,7 +1,6 @@
 /* Structs de argumentos de subcomandos clap (extraidos del enum Command). */
 
 use clap::Args;
-use std::path::PathBuf;
 
 #[derive(Args)]
 pub struct MigrateArgs {

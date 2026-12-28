@@ -53,7 +53,7 @@ pub async fn execute(
         println!("Provisionando stack en {}...", target.name);
         let api = CoolifyApiClient::new(&target.coolify)?;
         let uuid =
-            migration_manager::provision_target_stack(&settings, &site, &target, &api).await?;
+            migration_manager::provision_target_stack(config_path, &site, &target, &api).await?;
         println!("Stack creado: {uuid}");
 
         /* Esperar a que Coolify levante contenedores, polling cada 5s hasta 90s */

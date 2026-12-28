@@ -137,7 +137,7 @@ impl CoolifyApiClient {
         self.request(reqwest::Method::GET, &path, None).await
     }
 
-    /// Crea un nuevo stack (WordPress/MariaDB, Rust, Kamples, Minecraft...).
+    /// Crea un nuevo stack (WordPress/MariaDB, Rust, Kamples).
     /// [268A-5] El compose se sanea a ASCII antes de encodear: Coolify hasta
     /// beta.460 valida el decodificado con mb_detect_encoding(..., 'ASCII', true)
     /// y devuelve 422 "should be base64 encoded" (engañoso) ante bytes >127.

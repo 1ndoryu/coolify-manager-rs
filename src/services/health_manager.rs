@@ -158,7 +158,7 @@ fn verificar_contenido_tema(
     }
 }
 
-/* Chequeo interno de aplicacion segun template (minecraft/rust/wordpress). */
+/* Chequeo interno de aplicacion segun template (rust/wordpress/kamples). */
 async fn verificar_app(
     site: &SiteConfig,
     ssh: &SshClient,
@@ -167,12 +167,6 @@ async fn verificar_app(
     details: &mut Vec<String>,
 ) -> std::result::Result<bool, CoolifyError> {
     let app_ok = match site.template {
-        crate::domain::StackTemplate::Minecraft => {
-            let result =
-                docker::docker_exec(ssh, app_container, "test -d /data && echo ok || echo fail")
-                    .await?;
-            result.stdout.trim() == "ok"
-        }
         crate::domain::StackTemplate::Rust => {
             /* [105A-1] Rust apps: localhost dentro del contenedor puede responder aunque
              * Traefik no pueda alcanzar la IP Docker. Probamos host -> IP del contenedor

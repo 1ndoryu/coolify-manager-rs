@@ -21,7 +21,7 @@ pub struct NewArgs {
     #[arg(long, default_value = "main")]
     pub library_branch: String,
 
-    /// Template de stack (wordpress, kamples, rust, minecraft)
+    /// Template de stack (wordpress, kamples, rust)
     #[arg(long, default_value = "wordpress")]
     pub template: String,
 

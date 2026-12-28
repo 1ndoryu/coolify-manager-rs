@@ -88,8 +88,7 @@ async fn dispatch_command(
             | Command::RunSql(crate::cli::RunSqlArgs { .. })
             | Command::DbCheck(crate::cli::DbCheckArgs { .. })
             | Command::DbMigrate(crate::cli::DbMigrateArgs { .. })
-            | Command::DbCompare(crate::cli::DbCompareArgs { .. })
-            | Command::RestoreClient(crate::cli::RestoreClientArgs { .. })),
+            | Command::DbCompare(crate::cli::DbCompareArgs { .. })),
         ) => dispatch_ops_commands(command, config_path).await,
         /* [257B-1] Comandos de investigación de incidentes */
         Some(

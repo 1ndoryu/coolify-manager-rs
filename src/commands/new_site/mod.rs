@@ -215,7 +215,6 @@ pub async fn execute(p: &ParamsNewSite<'_>) -> std::result::Result<(), CoolifyEr
 fn parse_stack_template(template: &str) -> StackTemplate {
     match template {
         "kamples" => StackTemplate::Kamples,
-        "minecraft" => StackTemplate::Minecraft,
         "rust" => StackTemplate::Rust,
         _ => StackTemplate::Wordpress,
     }

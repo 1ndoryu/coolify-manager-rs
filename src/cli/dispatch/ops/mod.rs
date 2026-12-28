@@ -89,9 +89,10 @@ pub(super) async fn dispatch_ops_commands(
         command @ (Command::RunSql(crate::cli::RunSqlArgs { .. })
         | Command::DbCheck(crate::cli::DbCheckArgs { .. })
         | Command::DbMigrate(crate::cli::DbMigrateArgs { .. })
-        | Command::DbCompare(crate::cli::DbCompareArgs { .. })
-        | Command::RestoreClient(crate::cli::RestoreClientArgs { .. })) => dispatch_db_ops(command, config_path).await,
-        _ => unreachable!("grupo ops invalido"),
+        | Command::DbCompare(crate::cli::DbCompareArgs { .. })) => dispatch_db_ops(command, config_path).await,
+        _ => Err(CoolifyError::Validation(
+            "subcomando fuera del grupo ops".to_string(),
+        )),
     }
 }
 
@@ -162,23 +163,8 @@ async fn dispatch_db_ops(
             )
             .await
         }
-        Command::RestoreClient(crate::cli::RestoreClientArgs {
-            name,
-            admin_email,
-            admin_password,
-            stripe_sub_id,
-            dry_run,
-        }) => {
-            commands::restore_client::execute(
-                config_path,
-                &name,
-                &admin_email,
-                &admin_password,
-                stripe_sub_id.as_deref(),
-                dry_run,
-            )
-            .await
-        }
-        _ => unreachable!("grupo ops invalido"),
+        _ => Err(CoolifyError::Validation(
+            "subcomando fuera del grupo ops".to_string(),
+        )),
     }
 }

@@ -88,8 +88,6 @@ pub mod list_sites;
 pub mod maintain_host;
 #[path = "red/migrate_site.rs"]
 pub mod migrate_site;
-#[path = "plataforma/minecraft.rs"]
-pub mod minecraft;
 pub mod new_site;
 #[path = "plataforma/official_deploy.rs"]
 pub mod official_deploy;
@@ -106,13 +104,9 @@ pub mod registry_login;
 pub mod restart_site;
 #[path = "respaldos/restore_backup.rs"]
 pub mod restore_backup;
-#[path = "respaldos/restore_client.rs"]
-pub mod restore_client;
 pub mod restore_pg_data;
 pub mod run_script;
 pub mod run_sql;
-#[path = "respaldos/schedule_backup.rs"]
-pub mod schedule_backup;
 #[path = "respaldos/schedule_maintenance.rs"]
 pub mod schedule_maintenance;
 #[path = "red/set_build_mode.rs"]

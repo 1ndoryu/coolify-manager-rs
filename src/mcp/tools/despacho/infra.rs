@@ -16,7 +16,7 @@ pub(crate) async fn despachar_infra(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_switch_dns" | "coolify_setup_smtp" | "coolify_minecraft" => {
+        "coolify_switch_dns" | "coolify_setup_smtp" => {
             despachar_infra_red(config_path, name, args).await
         }
         "coolify_failover" | "coolify_install_coolify" | "coolify_run_script" => {
@@ -28,7 +28,7 @@ pub(crate) async fn despachar_infra(
     }
 }
 
-/* Infra red: DNS, SMTP y minecraft. */
+/* Infra red: DNS y SMTP. */
 async fn despachar_infra_red(
     config_path: &Path,
     name: &str,
@@ -66,33 +66,6 @@ async fn despachar_infra_red(
             )
             .await?;
             Ok("SMTP configurado".to_string())
-        }
-
-        "coolify_minecraft" => {
-            let action = get_str(args, "action")?;
-            let server_name = get_str(args, "server_name")?;
-            let memory = get_str_or(args, "memory", "2G");
-            let max_players = args
-                .get("max_players")
-                .and_then(|v| v.as_u64())
-                .unwrap_or(20) as u32;
-            let difficulty = get_str_or(args, "difficulty", "normal");
-            let console_cmd = get_opt_str(args, "console_command");
-            let lines = args.get("lines").and_then(|v| v.as_u64()).unwrap_or(100) as u32;
-            crate::commands::minecraft::execute(&crate::commands::minecraft::ParamsMinecraft {
-                config_path,
-                action: &action,
-                server_name: &server_name,
-                memory: &memory,
-                max_players,
-                difficulty: &difficulty,
-                version: "LATEST",
-                port: 25565,
-                console_command: console_cmd.as_deref(),
-                lines,
-            })
-            .await?;
-            Ok(format!("Minecraft '{server_name}': {action}"))
         }
 
         _ => Err(CoolifyError::Validation(format!(

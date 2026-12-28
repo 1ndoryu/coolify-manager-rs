@@ -1,6 +1,6 @@
 /*
  * Utilidades compartidas para operaciones PostgreSQL via Docker exec.
- * Extraídas de run_sql, db_check, db_migrate, restore_client para eliminar duplicación.
+ * Extraídas de run_sql, db_check y db_migrate para eliminar duplicación.
  */
 
 use crate::error::CoolifyError;

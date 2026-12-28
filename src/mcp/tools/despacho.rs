@@ -56,7 +56,6 @@ pub async fn call_tool(
 
         "coolify_switch_dns"
         | "coolify_setup_smtp"
-        | "coolify_minecraft"
         | "coolify_failover"
         | "coolify_install_coolify"
         | "coolify_run_script" => despachar_infra(&config_path, name, &args).await,

@@ -284,7 +284,6 @@ pub enum StackTemplate {
     #[default]
     Wordpress,
     Kamples,
-    Minecraft,
     Rust,
 }
 
@@ -293,7 +292,6 @@ impl std::fmt::Display for StackTemplate {
         match self {
             Self::Wordpress => write!(f, "wordpress"),
             Self::Kamples => write!(f, "kamples"),
-            Self::Minecraft => write!(f, "minecraft"),
             Self::Rust => write!(f, "rust"),
         }
     }
@@ -340,20 +338,6 @@ impl BuildMode {
     pub fn tiene_build_local(template: &StackTemplate) -> bool {
         matches!(template, StackTemplate::Kamples | StackTemplate::Rust)
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MinecraftServer {
-    #[serde(rename = "serverName")]
-    pub server_name: String,
-    #[serde(rename = "stackUuid", default)]
-    pub stack_uuid: Option<String>,
-    #[serde(default = "default_mc_memory")]
-    pub memory: String,
-    #[serde(rename = "maxPlayers", default = "default_mc_players")]
-    pub max_players: u32,
-    #[serde(default = "default_mc_difficulty")]
-    pub difficulty: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -430,17 +414,6 @@ mod tests {
     }
 
     #[test]
-    fn test_minecraft_server_deserialize() {
-        let json =
-            r#"{"serverName": "survival", "memory": "3G", "maxPlayers": 10, "difficulty": 2}"#;
-        let mc: MinecraftServer = serde_json::from_str(json).unwrap();
-        assert_eq!(mc.server_name, "survival");
-        assert_eq!(mc.memory, "3G");
-        assert_eq!(mc.max_players, 10);
-        assert!(mc.stack_uuid.is_none());
-    }
-
-    #[test]
     fn test_command_output_success() {
         let ok = CommandOutput {
             stdout: "ok".into(),
@@ -461,7 +434,6 @@ mod tests {
     fn test_stack_template_display() {
         assert_eq!(StackTemplate::Wordpress.to_string(), "wordpress");
         assert_eq!(StackTemplate::Kamples.to_string(), "kamples");
-        assert_eq!(StackTemplate::Minecraft.to_string(), "minecraft");
         assert_eq!(StackTemplate::Rust.to_string(), "rust");
     }
 
@@ -520,6 +492,5 @@ mod tests {
         assert!(BuildMode::tiene_build_local(&StackTemplate::Kamples));
         assert!(BuildMode::tiene_build_local(&StackTemplate::Rust));
         assert!(!BuildMode::tiene_build_local(&StackTemplate::Wordpress));
-        assert!(!BuildMode::tiene_build_local(&StackTemplate::Minecraft));
     }
 }

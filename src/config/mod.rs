@@ -4,7 +4,7 @@
  * Compatible 1:1 con el formato del coolify-manager PowerShell.
  */
 
-use crate::domain::{MinecraftServer, SiteConfig};
+use crate::domain::SiteConfig;
 use crate::error::{ConfigError, CoolifyError};
 
 use secrecy::SecretString;
@@ -36,8 +36,6 @@ pub struct Settings {
     pub targets: Vec<DeploymentTargetConfig>,
     #[serde(default)]
     pub sitios: Vec<SiteConfig>,
-    #[serde(default)]
-    pub minecraft: Vec<MinecraftServer>,
     /* [VPS-89] VPS de build para build_mode=builder. Opcional: sin ella los
      * sitios builder fallan con mensaje claro; el resto no la usa. */
     #[serde(rename = "buildHost", default)]
@@ -83,9 +81,9 @@ mod tests {
     #[test]
     fn test_load_minimal_config() {
         let json = r#"{
-            "vps": { "ip": "1.2.3.4", "user": "root" },
+            "vps": { "ip": "192.0.2.10", "user": "root" },
             "coolify": {
-                "baseUrl": "http://1.2.3.4:8000",
+                "baseUrl": "http://192.0.2.10:8000",
                 "apiToken": "test-token",
                 "serverUuid": "srv-1",
                 "projectUuid": "proj-1"
@@ -104,7 +102,7 @@ mod tests {
         let f = create_temp_config(json);
         let settings = Settings::load(f.path()).unwrap();
 
-        assert_eq!(settings.vps.ip, "1.2.3.4");
+        assert_eq!(settings.vps.ip, "192.0.2.10");
         assert_eq!(settings.vps.user, "root");
         assert_eq!(settings.coolify.api_token, "test-token");
         assert_eq!(settings.wordpress.db_user, "manager");
@@ -113,15 +111,14 @@ mod tests {
         assert!(settings.backup_storage.remote.is_none());
         assert!(settings.dns_providers.is_empty());
         assert!(settings.sitios.is_empty());
-        assert!(settings.minecraft.is_empty());
     }
 
     #[test]
     fn test_load_with_sites() {
         let json = r#"{
-            "vps": { "ip": "1.2.3.4", "user": "root" },
+            "vps": { "ip": "192.0.2.10", "user": "root" },
             "coolify": {
-                "baseUrl": "http://1.2.3.4:8000",
+                "baseUrl": "http://192.0.2.10:8000",
                 "apiToken": "tok",
                 "serverUuid": "s",
                 "projectUuid": "p"
@@ -300,7 +297,7 @@ mod tests {
     #[test]
     fn test_add_site() {
         let json = r#"{
-            "vps": { "ip": "1.2.3.4", "user": "root" },
+            "vps": { "ip": "192.0.2.10", "user": "root" },
             "coolify": { "baseUrl": "u", "apiToken": "t", "serverUuid": "s", "projectUuid": "p" },
             "wordpress": { "dbUser": "u", "dbPassword": "p", "defaultAdminEmail": "a@b.c" },
             "glory": { "templateRepo": "r1", "libraryRepo": "r2" },
@@ -348,7 +345,7 @@ mod tests {
     #[test]
     fn test_add_duplicate_site_fails() {
         let json = r#"{
-            "vps": { "ip": "1.2.3.4", "user": "root" },
+            "vps": { "ip": "192.0.2.10", "user": "root" },
             "coolify": { "baseUrl": "u", "apiToken": "t", "serverUuid": "s", "projectUuid": "p" },
             "wordpress": { "dbUser": "u", "dbPassword": "p", "defaultAdminEmail": "a@b.c" },
             "glory": { "templateRepo": "r1", "libraryRepo": "r2" },
@@ -389,15 +386,15 @@ mod tests {
     #[test]
     fn test_resolve_site_target_default_and_named() {
         let json = r#"{
-            "vps": { "ip": "1.2.3.4", "user": "root" },
-            "coolify": { "baseUrl": "http://1.2.3.4:8000", "apiToken": "tok", "serverUuid": "srv-a", "projectUuid": "proj-a" },
+            "vps": { "ip": "192.0.2.10", "user": "root" },
+            "coolify": { "baseUrl": "http://192.0.2.10:8000", "apiToken": "tok", "serverUuid": "srv-a", "projectUuid": "proj-a" },
             "wordpress": { "dbUser": "u", "dbPassword": "p", "defaultAdminEmail": "a@b.c" },
             "glory": { "templateRepo": "r1", "libraryRepo": "r2" },
             "targets": [
                 {
                     "name": "vps2",
-                    "vps": { "ip": "5.6.7.8", "user": "root", "sshPassword": "abc" },
-                    "coolify": { "baseUrl": "http://5.6.7.8:8000", "apiToken": "tok-b", "serverUuid": "srv-b", "projectUuid": "proj-b" }
+                    "vps": { "ip": "198.51.100.20", "user": "root", "sshPassword": "abc" },
+                    "coolify": { "baseUrl": "http://198.51.100.20:8000", "apiToken": "tok-b", "serverUuid": "srv-b", "projectUuid": "proj-b" }
                 }
             ],
             "sitios": [
@@ -415,14 +412,14 @@ mod tests {
             .resolve_site_target(settings.get_site("b").unwrap())
             .unwrap();
 
-        assert_eq!(default_target.vps.ip, "1.2.3.4");
-        assert_eq!(named_target.vps.ip, "5.6.7.8");
+        assert_eq!(default_target.vps.ip, "192.0.2.10");
+        assert_eq!(named_target.vps.ip, "198.51.100.20");
     }
 
     #[test]
     fn test_get_db_password_priority() {
         let json = r#"{
-            "vps": { "ip": "1.2.3.4", "user": "root" },
+            "vps": { "ip": "192.0.2.10", "user": "root" },
             "coolify": { "baseUrl": "u", "apiToken": "t", "serverUuid": "s", "projectUuid": "p" },
             "wordpress": { "dbUser": "u", "dbPassword": "config-pass", "defaultAdminEmail": "a@b.c" },
             "glory": { "templateRepo": "r1", "libraryRepo": "r2" }

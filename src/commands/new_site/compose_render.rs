@@ -54,7 +54,6 @@ pub(super) fn generar_compose(
                 pg_password: &pg_password,
             })
         }
-        StackTemplate::Minecraft => template_engine::minecraft_vars(site_name),
         /* [119A-4] Con --image el stack Rust usa el template por imagen
          * (pull desde registry, sin build en la VPS). */
         StackTemplate::Rust if rust.image.is_some() => template_engine::with_image_ref(

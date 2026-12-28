@@ -283,55 +283,6 @@ pub struct SmtpArgs {
 }
 
 #[derive(Args)]
-pub struct MinecraftArgs {
-    /// Accion: new, logs, console, restart, status, remove
-    #[arg(short, long)]
-    pub action: String,
-
-    /// Nombre del servidor
-    #[arg(short = 's', long)]
-    pub server_name: String,
-
-    /// RAM asignada
-    #[arg(long, default_value = "2G")]
-    pub memory: String,
-
-    /// Max jugadores
-    #[arg(long, default_value = "20")]
-    pub max_players: u32,
-
-    /// Dificultad
-    #[arg(long, default_value = "normal")]
-    pub difficulty: String,
-
-    /// Version de Minecraft
-    #[arg(long, default_value = "LATEST")]
-    pub version: String,
-
-    /// Puerto externo
-    #[arg(long, default_value = "25565")]
-    pub port: u16,
-
-    /// Comando MC (solo con action=console)
-    #[arg(long)]
-    pub console_command: Option<String>,
-
-    /// Lineas de log
-    #[arg(long, default_value = "100")]
-    pub lines: u32,
-}
-
-#[derive(Args)]
-pub struct ScheduleBackupArgs {
-    /// Nombre del sitio
-    #[arg(long, short = 'n')]
-    pub name: Option<String>,
-    /// Eliminar las tareas programadas
-    #[arg(long)]
-    pub remove: bool,
-}
-
-#[derive(Args)]
 pub struct InstallBackupsArgs {
     /// Target donde instalar
     #[arg(long)]

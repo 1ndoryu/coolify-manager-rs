@@ -74,23 +74,7 @@ pub async fn execute(config_path: &Path, detailed: bool) -> std::result::Result<
         );
     }
 
-    /* Minecraft servers si existen */
-    if !settings.minecraft.is_empty() {
-        println!("\n--- Servidores Minecraft ---");
-        for mc in &settings.minecraft {
-            let uuid = mc.stack_uuid.as_deref().unwrap_or("(sin asignar)");
-            println!(
-                "  {} ({}RAM, {}p) uuid={}",
-                mc.server_name, mc.memory, mc.max_players, uuid
-            );
-        }
-    }
-
-    println!(
-        "\nTotal: {} sitio(s), {} minecraft",
-        settings.sitios.len(),
-        settings.minecraft.len()
-    );
+    println!("\nTotal: {} sitio(s)", settings.sitios.len());
     Ok(())
 }
 

@@ -1,0 +1,9 @@
+# Excepciones motivadas del repo `coolify-manager-rs` (ver sentinela: excepciones.rs).
+# El README completo se compacta a <= 18.000 caracteres en PR-018 del roadmap Pier.
+
+[[excepcion]]
+ruta = "README.md"
+regla = "md-largo"
+motivo = "README completo del proyecto (portada, referencia de comandos y guia de operacion); se compacta a <= 18.000 caracteres en PR-018"
+duenio = "Wan"
+hasta = "2027-03-31"

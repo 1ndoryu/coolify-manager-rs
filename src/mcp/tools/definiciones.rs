@@ -35,7 +35,7 @@ fn definiciones_nucleo_sitios() -> Vec<Value> {
                     "domain": { "type": "string", "description": "Dominio completo con protocolo (https://...)" },
                     "glory_branch": { "type": "string", "description": "Rama del tema Glory", "default": "main" },
                     "library_branch": { "type": "string", "description": "Rama de la libreria Glory", "default": "main" },
-                    "template": { "type": "string", "description": "Template de stack", "default": "wordpress", "enum": ["wordpress", "kamples", "minecraft"] },
+                    "template": { "type": "string", "description": "Template de stack", "default": "wordpress", "enum": ["wordpress", "kamples"] },
                     "target": { "type": "string", "description": "Target opcional definido en settings.json" },
                     "image": { "type": "string", "description": "[119A-4] Imagen precompilada registry/owner/app:tag para stacks Rust (pull en vez de build; exige tag fijo, sin latest)" },
                     "skip_theme": { "type": "boolean", "description": "Omitir instalacion del tema", "default": false },
@@ -302,7 +302,7 @@ fn definiciones_gestion() -> Vec<Value> {
     todas
 }
 
-/* Gestion de sitios: dominio, redeploy, SMTP, minecraft y failover. */
+/* Gestion de sitios: dominio, redeploy, SMTP y failover. */
 fn definiciones_gestion_sitios() -> Vec<Value> {
     vec![
         tool_def(
@@ -338,23 +338,6 @@ fn definiciones_gestion_sitios() -> Vec<Value> {
                     "all": { "type": "boolean", "description": "Todos los sitios", "default": false },
                     "test": { "type": "boolean", "description": "Enviar email de prueba", "default": false },
                     "test_email": { "type": "string", "description": "Email destino para prueba" }
-                }
-            }),
-        ),
-        tool_def(
-            "coolify_minecraft",
-            "Gestiona servidores Minecraft",
-            serde_json::json!({
-                "type": "object",
-                "required": ["action", "server_name"],
-                "properties": {
-                    "action": { "type": "string", "description": "Accion", "enum": ["new", "logs", "console", "restart", "status", "remove"] },
-                    "server_name": { "type": "string", "description": "Nombre del servidor" },
-                    "memory": { "type": "string", "description": "RAM", "default": "2G" },
-                    "max_players": { "type": "integer", "description": "Max jugadores", "default": 20 },
-                    "difficulty": { "type": "string", "description": "Dificultad", "default": "normal" },
-                    "console_command": { "type": "string", "description": "Comando MC (para action=console)" },
-                    "lines": { "type": "integer", "description": "Lineas de log", "default": 100 }
                 }
             }),
         ),

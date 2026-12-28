@@ -226,14 +226,8 @@ pub enum Command {
     /// Configura SMTP relay en el sitio WordPress
     Smtp(SmtpArgs),
 
-    /// Gestiona servidores Minecraft
-    Minecraft(MinecraftArgs),
-
     /// Autoriza Google Drive con tu cuenta personal (OAuth)
     AuthDrive,
-
-    /// Registra/elimina tareas de backup automaticas en Windows Task Scheduler
-    ScheduleBackup(ScheduleBackupArgs),
 
     /// Instala backup-server.sh + crontab en el VPS
     InstallBackups(InstallBackupsArgs),
@@ -267,9 +261,6 @@ pub enum Command {
 
     /// Aplica migraciones SQL pendientes contra la BD del sitio
     DbMigrate(DbMigrateArgs),
-
-    /// Restaura datos de un cliente vía el endpoint de bootstrap de la API
-    RestoreClient(RestoreClientArgs),
 
     // ──────────────────────────────────────────────────────────────
     // [257B-1] Comandos de investigación de incidentes
