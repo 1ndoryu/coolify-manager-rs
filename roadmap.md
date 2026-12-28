@@ -28,14 +28,12 @@
 
 ## Siguiente bloque
 
-- `PR-006` — Definir manifiesto `pier.toml` e inventario portable de servidores como primer paso de `P1`.
+- `PR-007` — Contrato CLI para agentes: `--json`, códigos semánticos y `--dry-run`/plan como primer paso de `P2`.
 
 ## Pendientes
 
-- [ ] `PR-006` — **Definir manifiesto `pier.toml` e inventario portable de servidores.** Esquema versionado (`runtime = compose | native | coolify`, healthcheck, secretos por referencia, volúmenes, TLS, rollback) + importador desde `settings.json`. Hecho con validador estricto y tests cero-config verdes.
-  · prioridad: alta · eje: arquitectura-y-desacoplo · fase: P1
 - [ ] `PR-007` — **Contrato CLI para agentes: `--json`, códigos semánticos y `--dry-run`/plan.** Salida JSON compacta y determinista, códigos de salida normalizados y `plan`/`--dry-run` con diff verificable antes de mutar en todos los comandos núcleo. Hecho con tests de contrato JSON al 100 %.
-  · prioridad: alta · eje: agentes-y-contratos · fase: P2 · depende-de: PR-006
+  · prioridad: alta · eje: agentes-y-contratos · fase: P2
 - [ ] `PR-008` — **Guardrails de agentes, confirmación destructiva y redacción de secretos.** Separar lectura vs mutación planificada (`--yes`/plan-hash), exigir confirmación tipada en destructivas (absorbe `purge-docker-host`), exigir coincidencia exacta por ID en `exec` y redactar secretos (`S1 = 0`). Hecho con suite negativa en 0 fallos.
   · prioridad: alta · eje: agentes-y-contratos · fase: P2 · depende-de: PR-007
 - [ ] `PR-009` — **Renovar servidor MCP a catálogo agnóstico `pier_*`.** Migrar tools `coolify_*` a `pier_*` con esquemas estrictos, lectura vs mutación planificada, recursos de estado/auditoría y respuestas compactas (`S6`). Hecho con smoke MCP automatizado en sandbox.
