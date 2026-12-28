@@ -1,0 +1,111 @@
+/* Split 119A-5 de cli/dispatch/ops.rs — comandos de mantenimiento del host.
+ * Código verbatim del original; solo cambia visibilidad a pub(super). */
+use crate::cli::Command;
+
+use pier_core::error::CoolifyError;
+
+use std::path::Path;
+
+pub(super) async fn dispatch_host_ops(
+    command: Command,
+    config_path: &Path,
+) -> std::result::Result<(), CoolifyError> {
+    match command {
+        Command::OptimizeHost(crate::cli::OptimizeHostArgs {
+            target,
+            swap_gb,
+            swappiness,
+            vfs_cache_pressure,
+            overcommit_memory,
+            disable_thp,
+            docker_live_restore,
+            dry_run,
+            samples,
+            interval_seconds,
+        }) => {
+            pier_host::commands::optimize_host::execute(&pier_host::commands::optimize_host::ParamsOptimizeHost {
+                config_path,
+                target_name: target.as_deref(),
+                swap_gb,
+                swappiness,
+                vfs_cache_pressure,
+                overcommit_memory,
+                disable_thp,
+                docker_live_restore,
+                dry_run,
+                samples,
+                interval_seconds,
+            })
+            .await
+        }
+        Command::MaintainHost(crate::cli::MaintainHostArgs {
+            target,
+            reboot,
+            wait,
+            dry_run,
+            check,
+            ..
+        }) => {
+            pier_host::commands::maintain_host::execute(
+                config_path,
+                target.as_deref(),
+                reboot,
+                wait,
+                dry_run,
+                check,
+            )
+            .await
+        }
+        Command::CheckMaintenanceWindow(crate::cli::CheckMaintenanceWindowArgs {
+            target,
+            apply,
+            dry_run,
+            force_evaluate,
+        }) => {
+            pier_host::commands::check_maintenance_window::execute(
+                config_path,
+                target.as_deref(),
+                apply,
+                dry_run,
+                force_evaluate,
+            )
+            .await
+        }
+        Command::ScheduleMaintenance(crate::cli::ScheduleMaintenanceArgs {
+            target,
+            dry_run,
+            remove,
+        }) => pier_coolify::commands::schedule_maintenance::execute(config_path, &target, dry_run, remove).await,
+        Command::Archivar(crate::cli::ArchivarArgs {
+            origen,
+            destino_host,
+            destino_usuario,
+            destino_ruta,
+            clave_ssh,
+            bwlimit,
+            borrar_origen,
+            dry_run,
+            target,
+        }) => {
+            pier_host::commands::archivar::execute(
+                config_path,
+                pier_host::commands::archivar::ArchivarParams {
+                    origen: &origen,
+                    destino_host: &destino_host,
+                    destino_usuario: &destino_usuario,
+                    destino_ruta: &destino_ruta,
+                    clave_ssh: &clave_ssh,
+                    bwlimit_kbps: bwlimit,
+                    borrar_origen,
+                    dry_run,
+                },
+                target.as_deref(),
+            )
+            .await
+        }
+        Command::Espacio(crate::cli::EspacioArgs { target }) => {
+            pier_host::commands::espacio::execute(config_path, target.as_deref()).await
+        }
+        _ => Err(CoolifyError::Validation("grupo host ops invalido".into())),
+    }
+}

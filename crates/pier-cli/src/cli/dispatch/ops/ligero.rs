@@ -1,0 +1,102 @@
+/* Split 119A-5 de cli/dispatch/ops.rs — comandos del runtime ligero.
+ * Código verbatim del original; solo cambia visibilidad a pub(super). */
+use crate::cli::Command;
+
+use pier_core::error::CoolifyError;
+
+use std::path::Path;
+
+pub(super) async fn dispatch_lightweight_platform_ops(
+    command: Command,
+    config_path: &Path,
+) -> std::result::Result<(), CoolifyError> {
+    match command {
+        Command::BootstrapTargetLight(crate::cli::BootstrapTargetLightArgs { target, dry_run }) => {
+            pier_coolify::commands::bootstrap_target_light::execute(config_path, &target, dry_run).await
+        }
+        Command::ProvisionStatic(crate::cli::ProvisionStaticArgs {
+            target,
+            site,
+            fqdn,
+            access_user,
+            access_password,
+            json,
+        }) => {
+            pier_coolify::commands::provision_static::execute(
+                config_path,
+                &target,
+                &site,
+                fqdn.as_deref(),
+                access_user.as_deref(),
+                access_password.as_deref(),
+                json,
+            )
+            .await
+        }
+        Command::InventoryLight(crate::cli::InventoryLightArgs { target, json }) => {
+            pier_coolify::commands::inventory_light::execute(config_path, &target, json).await
+        }
+        Command::LightBackup(crate::cli::LightBackupArgs {
+            target,
+            site,
+            tier,
+            label,
+            list,
+            json,
+        }) => {
+            pier_coolify::commands::light_backup::execute(
+                config_path,
+                &target,
+                &site,
+                &tier,
+                label.as_deref(),
+                list,
+                json,
+            )
+            .await
+        }
+        Command::LightRestore(crate::cli::LightRestoreArgs {
+            target,
+            site,
+            backup_id,
+            access_password,
+            skip_safety_snapshot,
+            json,
+        }) => {
+            pier_coolify::commands::light_restore::execute(
+                config_path,
+                &target,
+                &site,
+                &backup_id,
+                access_password.as_deref(),
+                skip_safety_snapshot,
+                json,
+            )
+            .await
+        }
+        Command::LightSite(crate::cli::LightSiteArgs {
+            target,
+            site,
+            action,
+            fqdn,
+            access_user,
+            access_password,
+            delete_volumes,
+            json,
+        }) => {
+            pier_coolify::commands::light_site::execute(&pier_coolify::commands::light_site::ParamsLightSite {
+                config_path,
+                target_name: &target,
+                site_name: &site,
+                action: &action,
+                fqdn: fqdn.as_deref(),
+                access_user: access_user.as_deref(),
+                access_password: access_password.as_deref(),
+                delete_volumes,
+                json,
+            })
+            .await
+        }
+        _ => Err(CoolifyError::Validation("grupo lightweight platform ops invalido".into())),
+    }
+}

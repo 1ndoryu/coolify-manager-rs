@@ -1,0 +1,29 @@
+[package]
+name = "pier-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Binario pier: CLI y servidor MCP."
+
+[[bin]]
+name = "pier"
+path = "src/main.rs"
+
+[[bin]]
+name = "coolify-manager"
+path = "src/bin/coolify-manager.rs"
+
+[dependencies]
+tokio.workspace = true
+clap.workspace = true
+tracing.workspace = true
+pier-core.workspace = true
+pier-ssh.workspace = true
+pier-host.workspace = true
+pier-coolify.workspace = true
+pier-legacy.workspace = true
+pier-mcp.workspace = true
+
+[lints]
+workspace = true

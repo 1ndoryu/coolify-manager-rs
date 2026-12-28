@@ -1,0 +1,22 @@
+[package]
+name = "pier-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Hardening, auditoria y mantenimiento de host."
+
+[dependencies]
+tokio.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+regex.workspace = true
+lettre.workspace = true
+pier-core.workspace = true
+pier-ssh.workspace = true
+
+[lints]
+workspace = true

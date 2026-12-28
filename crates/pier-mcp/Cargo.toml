@@ -1,0 +1,19 @@
+[package]
+name = "pier-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Servidor MCP stdio (JSON-RPC 2.0) y catalogo de tools."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+pier-core.workspace = true
+pier-coolify.workspace = true
+pier-host.workspace = true
+pier-legacy.workspace = true
+
+[lints]
+workspace = true

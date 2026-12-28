@@ -7,3 +7,68 @@ regla = "md-largo"
 motivo = "README completo del proyecto (portada, referencia de comandos y guia de operacion); se compacta a <= 18.000 caracteres en PR-018"
 duenio = "Wan"
 hasta = "2027-03-31"
+
+# Deuda heredada del monolito movida en PR-005 (workspace pier-*): se corrige en los ejes de seguridad y rendimiento.
+
+[[excepcion]]
+ruta = "crates/pier-coolify/src/commands/**"
+regla = "shell-remoto-interpolado"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (ssh.execute con format!); el escape con sh_quote por dato se corrige en el eje de seguridad (PR-008/PR-014)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-coolify/src/services/**"
+regla = "shell-remoto-interpolado"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (ssh.execute con format!); el escape con sh_quote por dato se corrige en el eje de seguridad (PR-008/PR-014)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-host/src/services/**"
+regla = "shell-remoto-interpolado"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (ssh.execute con format!); el escape con sh_quote por dato se corrige en el eje de seguridad (PR-008/PR-014)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-legacy/src/**"
+regla = "shell-remoto-interpolado"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (ssh.execute con format!); el escape con sh_quote por dato se corrige en el eje de seguridad (PR-008/PR-014)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-ssh/src/**"
+regla = "shell-remoto-interpolado"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (ssh.execute con format!); el escape con sh_quote por dato se corrige en el eje de seguridad (PR-008/PR-014)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-coolify/src/commands/**"
+regla = "block-en-async-rs"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (std::fs/std::process en async); se migra a tokio/spawn_blocking en el eje de rendimiento (PR-016)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-coolify/src/services/**"
+regla = "block-en-async-rs"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (std::fs/std::process en async); se migra a tokio/spawn_blocking en el eje de rendimiento (PR-016)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-host/src/services/**"
+regla = "block-en-async-rs"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (std::fs/std::process en async); se migra a tokio/spawn_blocking en el eje de rendimiento (PR-016)"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "crates/pier-ssh/src/**"
+regla = "block-en-async-rs"
+motivo = "deuda heredada del monolito movida tal cual en PR-005 (std::fs/std::process en async); se migra a tokio/spawn_blocking en el eje de rendimiento (PR-016)"
+duenio = "Wan"
+hasta = "2027-03-31"
