@@ -1,15 +1,8 @@
-[workspace]
-members = ["gui/src-tauri"]
-resolver = "2"
-
-[workspace.dependencies]
-coolify-manager = { path = "." }
-
 [package]
 name = "coolify-manager"
 version = "1.0.0"
 edition = "2021"
-description = "Herramienta de gestion para sitios WordPress en Coolify — CLI + MCP Server + GUI"
+description = "Herramienta de gestion para sitios WordPress en Coolify — CLI + MCP Server"
 license = "MIT"
 authors = ["1ndoryu"]
 
@@ -31,10 +24,6 @@ clap = { version = "4", features = ["derive"] }
 
 # HTTP client (Coolify API)
 reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
-
-# HTTP server local para la GUI web sin Tauri
-axum = { version = "0.7", features = ["macros"] }
-tower-http = { version = "0.6", features = ["cors"] }
 
 # SSH nativo
 # [259A-2] russh 0.64 (cierra RUSTSEC-2026-0154/0153). russh-keys murio en
@@ -60,9 +49,10 @@ futures-util = "0.3"
 tracing-appender = "0.2"
 
 # Security
-argon2 = { version = "0.5", features = ["std"] }
 secrecy = { version = "0.10", features = ["serde"] }
 zeroize = "1"
+# Firma RS256 del JWT de service account de Google Drive (ya en el arbol via russh/rustls).
+ring = "0.17"
 
 # Utilities
 chrono = { version = "0.4", features = ["serde"] }
@@ -76,7 +66,6 @@ regex = "1"
 sha2 = "0.10"
 dotenvy = "0.15"
 flate2 = "1"
-jsonwebtoken = { version = "10", features = ["rust_crypto"] }
 tar = "0.4"
 
 # Email (alertas de salud)

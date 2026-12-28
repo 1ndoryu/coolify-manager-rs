@@ -28,14 +28,12 @@
 
 ## Siguiente bloque
 
-- `PR-001` — Eliminar la interfaz GUI completa y sus crates web como primer paso de preparación `V0`.
+- `PR-002` — Retirar solapes con `sentinela`, basura del repo y legacy fuera de alcance como segundo paso de preparación `V0`.
 
 ## Pendientes
 
-- [ ] `PR-001` — **Eliminar la interfaz GUI y sus dependencias.** Borrar `gui/`, `src/gui_api.rs`, `src/auth.rs`, `src/api/`, `package.json`, `scripts/dev-web.mjs`, `GuiApi` y crates `axum`/`tower-http`/`jsonwebtoken` de `Cargo.toml`. Hecho cuando `sentinela cargo check` y tests locales pasen sin restos GUI.
-  · prioridad: alta · eje: arquitectura-y-desacoplo · fase: P0-V0
 - [ ] `PR-002` — **Retirar solapes con `sentinela`, basura del repo y legacy fuera de alcance.** Borrar `scripts/cargo/`, `run-cargo.mjs`, `build-windows.mjs`, `.sentinel/`, `.quality-reports/`, `clippy_out.txt`, `plans_debug.json`, `stderr.txt`, `stdout.txt`, `config/settings.json.bak-*`, `config/backups/` (752 MB fuera de sync), `templates/` duplicado, `minecraft`, `restore-client` y `schedule-backup`. Hecho con repo limpio y tests en verde.
-  · prioridad: alta · eje: arquitectura-y-desacoplo · fase: P0-V0 · depende-de: PR-001
+  · prioridad: alta · eje: arquitectura-y-desacoplo · fase: P0-V0
 - [ ] `PR-003` — **Saneamiento open-source inicial y licencia `MIT OR Apache-2.0`.** Añadir `LICENSE-MIT` y `LICENSE-APACHE`, auditar licencias de crates, limpiar IPs/dominios personales/rutas Windows/`1ndoryu` de código y plantillas públicas, y verificar `.gitignore`. Hecho con 0 hallazgos de secretos/hardcodes y licencias compatibles.
   · prioridad: alta · eje: competencia-y-open-source · fase: P0-V0 · depende-de: PR-002
 - [ ] `PR-004` — **Construir `canario-v1` aislado y congelar línea base `V0`.** Montar perfil cero-config + sandbox Linux efímero (sin tocar la VPS 66), medir `L1..L7` y `S1..S6` iniciales y registrar `V0` completa en la bitácora. Hecho con canario en `<= 45 s` (local) / `<= 120 s` (sandbox) y `V0` poblada.

@@ -97,8 +97,12 @@ impl GoogleDriveClient {
             ));
         };
 
+        let client = Client::builder()
+            .timeout(DRIVE_TIMEOUT)
+            .build()
+            .map_err(|error| ApiError::Network(error.to_string()))?;
         Ok(Self {
-            client: Client::new(),
+            client,
             auth,
             root_folder_id: config.root_folder_id.clone(),
         })
@@ -111,7 +115,10 @@ impl GoogleDriveClient {
         code: &str,
         redirect_uri: &str,
     ) -> std::result::Result<(String, String), CoolifyError> {
-        let client = Client::new();
+        let client = Client::builder()
+            .timeout(DRIVE_TIMEOUT)
+            .build()
+            .map_err(|error| ApiError::Network(error.to_string()))?;
         let response = client
             .post(GOOGLE_TOKEN_URL)
             .form(&[
@@ -238,16 +245,7 @@ impl GoogleDriveClient {
             iat: now.timestamp(),
         };
 
-        let jwt = jsonwebtoken::encode(
-            &Header::new(Algorithm::RS256),
-            &claims,
-            &EncodingKey::from_rsa_pem(credentials.private_key.as_bytes()).map_err(|error| {
-                CoolifyError::Validation(format!("Clave privada Google invalida: {error}"))
-            })?,
-        )
-        .map_err(|error| {
-            CoolifyError::Validation(format!("No se pudo firmar JWT Google: {error}"))
-        })?;
+        let jwt = firmar_jwt_rs256(&claims, &credentials.private_key)?;
 
         let response = self
             .client

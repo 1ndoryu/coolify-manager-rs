@@ -300,7 +300,4 @@ pub enum Command {
 
     /// Muestra la ruta de settings.json resuelta por el binario actual
     GetConfigPath,
-
-    /// Inicia API HTTP local para usar la GUI web sin Tauri
-    GuiApi(GuiApiArgs),
 }

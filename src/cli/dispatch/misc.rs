@@ -78,9 +78,8 @@ pub(super) async fn dispatch_misc_commands(
             println!("{}", config_path.display());
             Ok(())
         }
-        Command::GuiApi(crate::cli::GuiApiArgs { bind }) => {
-            coolify_manager::gui_api::run(config_path.to_path_buf(), bind).await
-        }
-        _ => unreachable!("grupo misc invalido"),
+        _ => Err(CoolifyError::Validation(
+            "subcomando fuera del grupo misc".to_string(),
+        )),
     }
 }
