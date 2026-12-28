@@ -28,14 +28,12 @@
 
 ## Siguiente bloque
 
-- `PR-004` — Construir `canario-v1` aislado y congelar línea base `V0` como cuarto paso de preparación `V0`.
+- `PR-005` — Reestructurar a workspace `pier-*` con binario `pier` y compat `coolify-manager` como primer paso de `P1`.
 
 ## Pendientes
 
-- [ ] `PR-004` — **Construir `canario-v1` aislado y congelar línea base `V0`.** Montar perfil cero-config + sandbox Linux efímero (sin tocar la VPS 66), medir `L1..L7` y `S1..S6` iniciales y registrar `V0` completa en la bitácora. Hecho con canario en `<= 45 s` (local) / `<= 120 s` (sandbox) y `V0` poblada.
-  · prioridad: alta · eje: rendimiento-y-estabilidad · fase: P0-V0
 - [ ] `PR-005` — **Reestructurar a workspace `pier-*` con binario `pier` y compat `coolify-manager`.** Dividir el monolito (`args_01..05.rs`, `services/`) en `pier-{core,ssh,host,coolify,mcp,cli}` + `pier-legacy` opt-in, unificar duplicados de `Cargo.lock` y activar `[lints.clippy]` (`unwrap_used`/`expect_used`). Hecho con `pier` y alias temporal pasando `canario-v1`.
-  · prioridad: alta · eje: arquitectura-y-desacoplo · fase: P1 · depende-de: PR-004
+  · prioridad: alta · eje: arquitectura-y-desacoplo · fase: P1
 - [ ] `PR-006` — **Definir manifiesto `pier.toml` e inventario portable de servidores.** Esquema versionado (`runtime = compose | native | coolify`, healthcheck, secretos por referencia, volúmenes, TLS, rollback) + importador desde `settings.json`. Hecho con validador estricto y tests cero-config verdes.
   · prioridad: alta · eje: arquitectura-y-desacoplo · fase: P1 · depende-de: PR-005
 - [ ] `PR-007` — **Contrato CLI para agentes: `--json`, códigos semánticos y `--dry-run`/plan.** Salida JSON compacta y determinista, códigos de salida normalizados y `plan`/`--dry-run` con diff verificable antes de mutar en todos los comandos núcleo. Hecho con tests de contrato JSON al 100 %.

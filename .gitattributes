@@ -2,3 +2,5 @@
 # `fmt --check` falla con CRLF. Sin esta regla, core.autocrlf=true
 # reintroduce CRLF en cada checkout/worktree y rompe el gate.
 *.rs text eol=lf
+# Los scripts de shell corren en Linux (canario/bench en Colab): CRLF rompe el shebang.
+*.sh text eol=lf
