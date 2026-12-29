@@ -17,6 +17,7 @@ path = "src/bin/coolify-manager.rs"
 [dependencies]
 tokio.workspace = true
 clap.workspace = true
+serde.workspace = true
 tracing.workspace = true
 pier-core.workspace = true
 pier-ssh.workspace = true

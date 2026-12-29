@@ -8,8 +8,10 @@
 
 use std::fmt;
 
+use serde::Serialize;
+
 /// Problema concreto de validacion del manifiesto.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ManifestIssue {
     /// Ruta del campo (`sites[0].server`, `version`, ...).
     pub path: String,

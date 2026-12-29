@@ -18,6 +18,7 @@ mod sitios;
 pub(super) async fn dispatch_ops_commands(
     command: Command,
     config_path: &Path,
+    json: bool,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
         command @ (Command::Redeploy(crate::cli::RedeployArgs { .. })
@@ -43,7 +44,7 @@ pub(super) async fn dispatch_ops_commands(
         | Command::LightSite(crate::cli::LightSiteArgs { .. })
         | Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs { .. })
         | Command::PurgeDockerHost(crate::cli::PurgeDockerHostArgs { .. })) => {
-            plataforma::dispatch_platform_ops(command, config_path).await
+            plataforma::dispatch_platform_ops(command, config_path, json).await
         }
         command @ (Command::HardenSsh(crate::cli::HardenSshArgs { .. })
         | Command::EnforceHostSecurity(crate::cli::EnforceHostSecurityArgs { .. })
@@ -88,7 +89,7 @@ pub(super) async fn dispatch_ops_commands(
         command @ (Command::RunSql(crate::cli::RunSqlArgs { .. })
         | Command::DbCheck(crate::cli::DbCheckArgs { .. })
         | Command::DbMigrate(crate::cli::DbMigrateArgs { .. })
-        | Command::DbCompare(crate::cli::DbCompareArgs { .. })) => dispatch_db_ops(command, config_path).await,
+        | Command::DbCompare(crate::cli::DbCompareArgs { .. })) => dispatch_db_ops(command, config_path, json).await,
         _ => Err(CoolifyError::Validation(
             "subcomando fuera del grupo ops".to_string(),
         )),
@@ -99,6 +100,7 @@ pub(super) async fn dispatch_ops_commands(
 async fn dispatch_db_ops(
     command: Command,
     config_path: &Path,
+    json: bool,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
         Command::RunSql(crate::cli::RunSqlArgs {
@@ -142,7 +144,6 @@ async fn dispatch_db_ops(
             tables,
             ignore_columns,
             limit_diff,
-            json,
             no_tmp_container,
             extract_limit,
         }) => {

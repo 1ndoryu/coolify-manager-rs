@@ -99,7 +99,7 @@ async fn despachar_sitios_vida(
 
         "coolify_list_sites" => {
             let detailed = get_bool(args, "detailed");
-            pier_coolify::commands::list_sites::execute(config_path, detailed).await?;
+            pier_coolify::commands::list_sites::execute(config_path, detailed, false).await?;
             Ok("Lista de sitios mostrada".to_string())
         }
 

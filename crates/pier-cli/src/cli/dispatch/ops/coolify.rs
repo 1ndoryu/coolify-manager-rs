@@ -13,6 +13,7 @@ use std::path::Path;
 pub(super) async fn dispatch_coolify_platform_ops(
     command: Command,
     config_path: &Path,
+    json: bool,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
         Command::Audit(crate::cli::AuditArgs { target }) => {
@@ -53,7 +54,7 @@ pub(super) async fn dispatch_coolify_platform_ops(
         | Command::LightBackup(crate::cli::LightBackupArgs { .. })
         | Command::LightRestore(crate::cli::LightRestoreArgs { .. })
         | Command::LightSite(crate::cli::LightSiteArgs { .. })) => {
-            ligero::dispatch_lightweight_platform_ops(command, config_path).await
+            ligero::dispatch_lightweight_platform_ops(command, config_path, json).await
         }
         Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs {
             target,

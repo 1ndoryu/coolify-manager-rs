@@ -211,9 +211,6 @@ pub struct ProvisionStaticArgs {
     #[arg(long)]
     pub access_password: Option<String>,
 
-    /// Emite JSON estable para automatizaciones
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -222,9 +219,6 @@ pub struct InventoryLightArgs {
     #[arg(long)]
     pub target: String,
 
-    /// Emite JSON estable para automatizaciones
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -249,9 +243,6 @@ pub struct LightBackupArgs {
     #[arg(long, default_value_t = false)]
     pub list: bool,
 
-    /// Emite JSON estable para automatizaciones
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -276,9 +267,6 @@ pub struct LightRestoreArgs {
     #[arg(long, default_value_t = false)]
     pub skip_safety_snapshot: bool,
 
-    /// Emite JSON estable para automatizaciones
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -311,9 +299,6 @@ pub struct LightSiteArgs {
     #[arg(long, default_value_t = false)]
     pub delete_volumes: bool,
 
-    /// Emite JSON estable para automatizaciones
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]

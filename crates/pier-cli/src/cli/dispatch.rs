@@ -1,5 +1,6 @@
 use super::{Cli, Command};
 
+use pier_core::contract::ExitCode;
 use pier_core::error::CoolifyError;
 
 use std::path::Path;
@@ -16,16 +17,18 @@ use misc::dispatch_misc_commands;
 use ops::dispatch_ops_commands;
 use site::dispatch_site_commands;
 
-/// Punto de entrada del CLI — enruta al handler correspondiente.
-pub async fn run(cli: Cli) -> std::result::Result<(), CoolifyError> {
+/// Punto de entrada del CLI — enruta al handler correspondiente y devuelve el
+/// codigo de salida semantico del contrato (PR-007).
+pub async fn run(cli: Cli) -> std::result::Result<ExitCode, CoolifyError> {
     let config_path = pier_core::config::Settings::resolve_config_path(cli.config.as_deref());
-    dispatch_command(cli.command, &config_path).await
+    dispatch_command(cli.command, &config_path, cli.json).await
 }
 
 async fn dispatch_command(
     command: Option<Command>,
     config_path: &Path,
-) -> std::result::Result<(), CoolifyError> {
+    json: bool,
+) -> std::result::Result<ExitCode, CoolifyError> {
     match command {
         Some(
             command @ (Command::New(crate::cli::NewArgs { .. })
@@ -42,7 +45,9 @@ async fn dispatch_command(
             | Command::Restore(crate::cli::RestoreArgs { .. })
             | Command::RestorePgData(crate::cli::RestorePgDataArgs { .. })
             | Command::Health(crate::cli::HealthArgs { .. })),
-        ) => dispatch_deploy_commands(command, config_path).await,
+        ) => dispatch_deploy_commands(command, config_path)
+            .await
+            .map(|()| ExitCode::Ok),
         Some(
             command @ (Command::Import(crate::cli::ImportArgs { .. })
             | Command::Export(crate::cli::ExportArgs { .. })
@@ -54,7 +59,9 @@ async fn dispatch_command(
             | Command::GitStatus(crate::cli::GitStatusArgs { .. })
             | Command::SetDomain(crate::cli::SetDomainArgs { .. })
             | Command::Diagnose(crate::cli::DiagnoseArgs { .. })),
-        ) => dispatch_site_commands(command, config_path).await,
+        ) => dispatch_site_commands(command, config_path, json)
+            .await
+            .map(|()| ExitCode::Ok),
         Some(
             command @ (Command::Redeploy(crate::cli::RedeployArgs { .. })
             | Command::FixDbAuth(crate::cli::FixDbAuthArgs { .. })
@@ -89,7 +96,9 @@ async fn dispatch_command(
             | Command::DbCheck(crate::cli::DbCheckArgs { .. })
             | Command::DbMigrate(crate::cli::DbMigrateArgs { .. })
             | Command::DbCompare(crate::cli::DbCompareArgs { .. })),
-        ) => dispatch_ops_commands(command, config_path).await,
+        ) => dispatch_ops_commands(command, config_path, json)
+            .await
+            .map(|()| ExitCode::Ok),
         /* [257B-1] Comandos de investigación de incidentes */
         Some(
             command @ (Command::IncidentInvestigate(crate::cli::IncidentInvestigateArgs { .. })
@@ -99,8 +108,10 @@ async fn dispatch_command(
             | Command::ContainerStats(crate::cli::ContainerStatsArgs { .. })
             | Command::DbStats(crate::cli::DbStatsArgs { .. })
             | Command::EnvToggle(crate::cli::EnvToggleArgs { .. })),
-        ) => dispatch_incident_commands(command, config_path).await,
-        Some(command) => dispatch_misc_commands(command, config_path).await,
-        None => Ok(()),
+        ) => dispatch_incident_commands(command, config_path, json)
+            .await
+            .map(|()| ExitCode::Ok),
+        Some(command) => dispatch_misc_commands(command, config_path, json).await,
+        None => Ok(ExitCode::Ok),
     }
 }

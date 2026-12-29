@@ -30,9 +30,10 @@ async fn ssh_y_contenedor(
 pub async fn dispatch_incident_commands(
     command: Command,
     config_path: &Path,
+    json: bool,
 ) -> Result<(), CoolifyError> {
     match command {
-        Command::IncidentInvestigate(crate::cli::IncidentInvestigateArgs { name, json, save }) => {
+        Command::IncidentInvestigate(crate::cli::IncidentInvestigateArgs { name, save }) => {
             let settings = Settings::load(config_path)?;
             let save_str = save.as_ref().map(|p| p.to_string_lossy().to_string());
             incident::incident_investigate(&settings, &name, save_str.as_deref(), json).await?;
@@ -42,7 +43,6 @@ pub async fn dispatch_incident_commands(
             since,
             until,
             patterns,
-            json,
         }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
@@ -62,7 +62,6 @@ pub async fn dispatch_incident_commands(
             name,
             since,
             until,
-            json,
         }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
@@ -76,12 +75,12 @@ pub async fn dispatch_incident_commands(
             )
             .await?;
         }
-        Command::ContainerInspect(crate::cli::ContainerInspectArgs { name, json }) => {
+        Command::ContainerInspect(crate::cli::ContainerInspectArgs { name }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
             container::inspect_container(&settings, &name, &ssh, &container_id, json).await?;
         }
-        Command::ContainerStats(crate::cli::ContainerStatsArgs { name, json }) => {
+        Command::ContainerStats(crate::cli::ContainerStatsArgs { name }) => {
             let settings = Settings::load(config_path)?;
             let (ssh, container_id) = ssh_y_contenedor(&settings, &name).await?;
             container::container_stats(&settings, &ssh, &container_id, json).await?;
@@ -89,7 +88,6 @@ pub async fn dispatch_incident_commands(
         Command::DbStats(crate::cli::DbStatsArgs {
             name,
             threshold,
-            json,
         }) => {
             let settings = Settings::load(config_path)?;
             db_stats::execute(&settings, &name, threshold, json).await?;

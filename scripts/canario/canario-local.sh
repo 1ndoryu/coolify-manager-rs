@@ -116,6 +116,11 @@ if "$BIN" validate --help >/dev/null 2>&1; then
   else
     fallo "pier.toml valido rechazado"
   fi
+  if (cd "$CERO" && timeout 15 "$BIN" validate --json pier.toml >"$TMP/val.out" 2>&1) && node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8"));process.exit(v.ok===true&&v.command==="validate"&&v.version===1&&v.sites===0?0:1)' <"$TMP/val.out"; then
+    ok "validate --json sobre valido"
+  else
+    fallo "validate --json sobre valido"
+  fi
   printf 'version = 1\n[[servers]]\nname = "principal"\nhost = "203.0.113.10"\nuser = "deploy"\nssh_password = "claro-123"\n' >"$CERO/pier.toml"
   if (cd "$CERO" && timeout 15 "$BIN" validate pier.toml >/dev/null 2>&1); then
     fallo "secreto en claro aceptado"

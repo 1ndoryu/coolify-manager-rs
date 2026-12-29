@@ -103,6 +103,177 @@ else
   pendiente "pier.toml valido/invalido (PR-006: subcomando validate aun no existe)"
 fi
 
+# --- 3b. Contrato JSON y codigos semanticos (PR-007) ------------------------
+if "$BIN" plan --help >/dev/null 2>&1; then
+  (cd "$CERO" && timeout 15 "$BIN" plan --dry-run --json >"$SANDBOX/plan.out" 2>"$SANDBOX/plan.err")
+  PLAN_RC=$?
+  PLAN_JSON_RC=1
+  if [ "$PLAN_RC" -eq 0 ]; then
+    node -e 'const fs=require("fs");try{JSON.parse(fs.readFileSync(0,"utf8"));process.exit(0)}catch(e){console.error(e.message);process.exit(1)}' <"$SANDBOX/plan.out"
+    PLAN_JSON_RC=$?
+  fi
+  if [ "$PLAN_RC" -eq 0 ] && [ "$PLAN_JSON_RC" -eq 0 ] && ! grep -q 'settings.json' "$SANDBOX/plan.out"; then
+    ok "plan --dry-run --json cero-config (rc=0, $(wc -c <"$SANDBOX/plan.out" | tr -d ' ') bytes)"
+  else
+    fallo "plan --dry-run --json cero-config (rc=$PLAN_RC)"
+  fi
+
+  cat >"$CERO/pier.toml" <<'TOML'
+version = 1
+
+[[servers]]
+name = "principal"
+host = "203.0.113.10"
+user = "deploy"
+ssh_key = "env:PIER_SSH_KEY"
+
+[servers.coolify]
+base_url = "http://203.0.113.10:8000"
+api_token = "env:TOK"
+
+[[sites]]
+name = "blog"
+server = "principal"
+runtime = "coolify"
+domain = "blog.ejemplo.test"
+
+[sites.coolify]
+project_uuid = "proj-1"
+server_uuid = "srv-1"
+TOML
+  (cd "$CERO" && timeout 15 "$BIN" plan --dry-run --json >"$SANDBOX/plan1.out" 2>"$SANDBOX/plan1.err")
+  PLAN1_RC=$?
+  (cd "$CERO" && timeout 15 "$BIN" plan --dry-run --json >"$SANDBOX/plan2.out" 2>"$SANDBOX/plan2.err")
+  PLAN2_RC=$?
+  PLAN_CHECK="$(node -e '
+const fs = require("fs");
+const a = fs.readFileSync(process.argv[1], "utf8").trim();
+const b = fs.readFileSync(process.argv[2], "utf8").trim();
+if (a !== b) { console.error("plan no determinista"); process.exit(1); }
+const p = JSON.parse(a);
+if (p.version !== 1 || p.kind !== "plan" || p.dry_run !== true) { console.error("cabecera de plan invalida"); process.exit(1); }
+if (!/^[0-9a-f]{64}$/.test(p.plan_hash)) { console.error("plan_hash invalido"); process.exit(1); }
+if (p.changes !== 1 || p.actions.length !== 2) { console.error("acciones inesperadas: " + p.actions.length); process.exit(1); }
+if (a.includes("env:") || a.includes("PIER_SSH_KEY")) { console.error("plan expone secretos"); process.exit(1); }
+console.log(p.plan_hash.slice(0, 12) + ", " + p.changes + " cambios");
+' "$SANDBOX/plan1.out" "$SANDBOX/plan2.out" 2>&1)"
+  PLAN_CHECK_RC=$?
+  if [ "$PLAN1_RC" -eq 3 ] && [ "$PLAN2_RC" -eq 3 ] && [ "$PLAN_CHECK_RC" -eq 0 ]; then
+    ok "plan con manifiesto: drift rc=3, determinista ($PLAN_CHECK)"
+  else
+    fallo "plan con manifiesto (rc=$PLAN1_RC/$PLAN2_RC): $PLAN_CHECK"
+  fi
+
+  (cd "$CERO" && timeout 15 "$BIN" validate --json pier.toml >"$SANDBOX/val-ok.out" 2>"$SANDBOX/val-ok.err")
+  VAL_OK_RC=$?
+  VAL_OK_CHECK="$(node -e '
+const fs = require("fs");
+const raw = fs.readFileSync(process.argv[1], "utf8").trim();
+if (raw.includes("\n")) { console.error("JSON no compacto"); process.exit(1); }
+const v = JSON.parse(raw);
+if (v.ok !== true || v.command !== "validate" || v.version !== 1 || v.sites !== 1) { console.error("sobre invalido: " + raw); process.exit(1); }
+console.log(raw);
+' "$SANDBOX/val-ok.out" 2>&1)"
+  VAL_OK_CHECK_RC=$?
+  if [ "$VAL_OK_RC" -eq 0 ] && [ "$VAL_OK_CHECK_RC" -eq 0 ]; then
+    ok "validate --json valido (rc=0): $VAL_OK_CHECK"
+  else
+    fallo "validate --json valido (rc=$VAL_OK_RC): $VAL_OK_CHECK"
+  fi
+
+  printf 'version = 9\n' >"$CERO/pier.toml"
+  (cd "$CERO" && timeout 15 "$BIN" --json validate pier.toml >"$SANDBOX/val-bad.out" 2>"$SANDBOX/val-bad.err")
+  VAL_BAD_RC=$?
+  VAL_BAD_CHECK="$(node -e '
+const fs = require("fs");
+const raw = fs.readFileSync(process.argv[1], "utf8").trim();
+const v = JSON.parse(raw);
+if (v.ok !== false || v.command !== "validate" || v.error.code !== 2 || !Array.isArray(v.issues) || v.issues.length < 1) { console.error("sobre invalido: " + raw); process.exit(1); }
+console.log("issues=" + v.issues.length);
+' "$SANDBOX/val-bad.out" 2>&1)"
+  VAL_BAD_CHECK_RC=$?
+  if [ "$VAL_BAD_RC" -eq 2 ] && [ "$VAL_BAD_CHECK_RC" -eq 0 ]; then
+    ok "validate --json invalido: rc=2 ($VAL_BAD_CHECK)"
+  else
+    fallo "validate --json invalido (rc=$VAL_BAD_RC): $VAL_BAD_CHECK"
+  fi
+
+  (cd "$CERO" && timeout 15 "$BIN" list --json >"$SANDBOX/list.out" 2>"$SANDBOX/list.err")
+  LIST_RC=$?
+  LIST_CHECK="$(node -e '
+const fs = require("fs");
+const v = JSON.parse(fs.readFileSync(process.argv[1], "utf8").trim());
+if (v.ok !== false || v.command !== "list" || v.error.code !== 5) { console.error("sobre invalido"); process.exit(1); }
+console.log("code=" + v.error.code + " kind=" + v.error.kind);
+' "$SANDBOX/list.out" 2>&1)"
+  LIST_CHECK_RC=$?
+  if [ "$LIST_RC" -eq 5 ] && [ "$LIST_CHECK_RC" -eq 0 ]; then
+    ok "list --json sin settings.json: rc=5 ($LIST_CHECK)"
+  else
+    fallo "list --json sin settings.json (rc=$LIST_RC): $LIST_CHECK"
+  fi
+
+  (cd "$CERO" && timeout 15 "$BIN" get-config-path --json >"$SANDBOX/cfg.out" 2>"$SANDBOX/cfg.err")
+  CFG_RC=$?
+  CFG_CHECK="$(node -e '
+const fs = require("fs");
+const v = JSON.parse(fs.readFileSync(process.argv[1], "utf8").trim());
+if (v.ok !== true || v.command !== "get-config-path" || typeof v.path !== "string" || !v.path.endsWith("settings.json")) { console.error("sobre invalido"); process.exit(1); }
+console.log(v.path);
+' "$SANDBOX/cfg.out" 2>&1)"
+  CFG_CHECK_RC=$?
+  if [ "$CFG_RC" -eq 0 ] && [ "$CFG_CHECK_RC" -eq 0 ]; then
+    ok "get-config-path --json (rc=0)"
+  else
+    fallo "get-config-path --json (rc=$CFG_RC): $CFG_CHECK"
+  fi
+
+  mkdir -p "$CERO/config"
+  cat >"$CERO/config/settings.json" <<'JSON'
+{
+  "vps": {"ip": "203.0.113.10", "user": "root", "sshKey": "/home/usuario/.ssh/id_ed25519"},
+  "coolify": {"baseUrl": "http://203.0.113.10:8000", "apiToken": "tok-prueba-1", "serverUuid": "srv-1", "projectUuid": "proj-1"},
+  "wordpress": {"dbUser": "manager", "dbPassword": "clave-db-1", "defaultAdminEmail": "ops@ejemplo.test"},
+  "glory": {"templateRepo": "https://github.com/ejemplo/plantilla.git", "libraryRepo": "https://github.com/ejemplo/libreria.git"},
+  "sitios": [{"nombre": "blog", "dominio": "https://blog.ejemplo.test/"}]
+}
+JSON
+  (cd "$CERO" && timeout 15 "$BIN" import-settings --dry-run --json --output "$SANDBOX/importado.toml" >"$SANDBOX/imp-dry.out" 2>"$SANDBOX/imp-dry.err")
+  IMP_DRY_RC=$?
+  IMP_DRY_CHECK="$(node -e '
+const fs = require("fs");
+const v = JSON.parse(fs.readFileSync(process.argv[1], "utf8").trim());
+if (v.ok !== true || v.command !== "import-settings" || v.written !== false || v.version !== 1 || v.sites !== 1 || v.env_vars < 1) { console.error("sobre invalido"); process.exit(1); }
+console.log("written=false env_vars=" + v.env_vars);
+' "$SANDBOX/imp-dry.out" 2>&1)"
+  IMP_DRY_CHECK_RC=$?
+  if [ "$IMP_DRY_RC" -eq 0 ] && [ "$IMP_DRY_CHECK_RC" -eq 0 ] && [ ! -e "$SANDBOX/importado.toml" ]; then
+    ok "import-settings --dry-run --json: rc=0 sin escribir ($IMP_DRY_CHECK)"
+  else
+    fallo "import-settings --dry-run --json (rc=$IMP_DRY_RC): $IMP_DRY_CHECK"
+  fi
+
+  (cd "$CERO" && timeout 15 "$BIN" import-settings --json --output "$SANDBOX/importado.toml" >"$SANDBOX/imp.out" 2>"$SANDBOX/imp.err")
+  IMP_RC=$?
+  if [ "$IMP_RC" -eq 0 ] && [ -s "$SANDBOX/importado.toml" ] && (cd "$CERO" && timeout 15 "$BIN" validate --json "$SANDBOX/importado.toml" >/dev/null 2>&1); then
+    ok "import-settings --json escribe manifiesto valido (rc=0)"
+  else
+    fallo "import-settings --json (rc=$IMP_RC)"
+  fi
+
+  (cd "$CERO" && timeout 15 "$BIN" import-settings --json --output "$SANDBOX/importado.toml" >"$SANDBOX/imp-dup.out" 2>"$SANDBOX/imp-dup.err")
+  IMP_DUP_RC=$?
+  if [ "$IMP_DUP_RC" -eq 2 ] && grep -q '"ok":false' "$SANDBOX/imp-dup.out"; then
+    ok "import-settings --json sin --force: rc=2 con sobre JSON"
+  else
+    fallo "import-settings --json sin --force (rc=$IMP_DUP_RC)"
+  fi
+  rm -rf "$CERO/config"
+  rm -f "$CERO/pier.toml"
+else
+  pendiente "contrato JSON plan/validate/import-settings (PR-007: subcomando plan aun no existe)"
+fi
+
 printf '%s\n%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"canario-v1","version":"1.0"}}}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \

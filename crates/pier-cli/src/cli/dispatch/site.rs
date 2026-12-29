@@ -7,6 +7,7 @@ use std::path::Path;
 pub(super) async fn dispatch_site_commands(
     command: Command,
     config_path: &Path,
+    json: bool,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
         Command::Import(crate::cli::ImportArgs {
@@ -86,7 +87,7 @@ pub(super) async fn dispatch_site_commands(
         Command::SetDomain(crate::cli::SetDomainArgs { name, domain }) => {
             pier_legacy::commands::set_domain::execute(config_path, &name, &domain).await
         }
-        Command::Diagnose(crate::cli::DiagnoseArgs { name, json }) => {
+        Command::Diagnose(crate::cli::DiagnoseArgs { name }) => {
             pier_coolify::commands::diagnose::execute(config_path, &name, json).await
         }
         _ => Err(CoolifyError::Validation("grupo site invalido".into())),

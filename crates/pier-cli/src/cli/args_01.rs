@@ -323,10 +323,6 @@ pub struct DiagnoseArgs {
     /// Nombre del sitio en settings.json
     #[arg(short, long)]
     pub name: String,
-
-    /// Output en JSON en vez de texto formateado
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]

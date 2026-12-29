@@ -64,6 +64,26 @@ tiempos.sort((a, b) => a - b);
 console.log(tiempos[1].toFixed(1));
 ' "$BIN" 2>/dev/null || echo "error")"
 
+# --- L2: plan --dry-run --json (mediana de 3, ms; objetivo < 100 ms) --------
+L2="$(node -e '
+const { spawnSync } = require("child_process");
+const bin = process.argv[1];
+const tiempos = [];
+for (let i = 0; i < 3; i++) {
+  const t0 = process.hrtime.bigint();
+  const r = spawnSync(bin, ["plan", "--dry-run", "--json"], { cwd: process.env.CERO });
+  const t1 = process.hrtime.bigint();
+  if (r.status !== 0) process.exit(1);
+  JSON.parse(r.stdout.toString("utf8").trim());
+  tiempos.push(Number(t1 - t0) / 1e6);
+}
+tiempos.sort((a, b) => a - b);
+console.log(tiempos[1].toFixed(1));
+' "$BIN" 2>/dev/null || echo "error")"
+
+# --- S6: tamano de la salida JSON compacta del contrato ---------------------
+S6_JSON_BYTES="$(cd "$CERO" && timeout 15 "$BIN" plan --dry-run --json 2>/dev/null | wc -c | tr -d ' ')"
+
 # --- S1: fugas de secretos en salidas ---------------------------------------
 (cd "$CERO" && timeout 15 "$BIN" --version >"$TMP/version.out" 2>"$TMP/version.err")
 (cd "$CERO" && timeout 15 "$BIN" --help >"$TMP/help.out" 2>"$TMP/help.err")
@@ -124,7 +144,7 @@ S6_TOOLS_TOKENS="$(( S6_TOOLS_BYTES / 4 ))"
   echo "| Metrica | Valor | Nota |"
   echo "|---|---|---|"
   echo "| L1 arranque \`--version\` | $L1 ms | mediana de 3, release |"
-  echo "| L2 \`plan --dry-run --json\` | pendiente | PR-007 |"
+  echo "| L2 \`plan --dry-run --json\` | $L2 ms | mediana de 3, release (objetivo < 100 ms) |"
   echo "| L3 \`health\`/\`inspect\` remoto | pendiente | sin sandbox SSH (PR-014) |"
   echo "| L4 deploy \`pier-compose\` | pendiente | PR-010 |"
   echo "| L5 deploy \`pier-native\` | pendiente | PR-011 |"
@@ -139,8 +159,9 @@ S6_TOOLS_TOKENS="$(( S6_TOOLS_BYTES / 4 ))"
   echo "| S5 overhead residente host | 0 procesos | sin daemon |"
   echo "| S6 MCP tools/list | $S6_TOOLS_BYTES bytes (~$S6_TOOLS_TOKENS tokens) | initialize+tools/list |"
   echo "| S6 MCP initialize | $S6_INIT_BYTES bytes | primera linea |"
+  echo "| S6 \`--json\` plan | $S6_JSON_BYTES bytes | salida compacta del contrato |"
   echo ""
   echo '```json'
-  echo "{\"fecha\":\"$FECHA\",\"commit\":\"$COMMIT\",\"hardware\":\"$HARDWARE\",\"binario\":\"$VERSION_TXT\",\"L1_ms\":\"$L1\",\"L2\":null,\"L3\":null,\"L4\":null,\"L5\":null,\"L6\":null,\"L7\":null,\"S1\":$S1,\"S2\":null,\"S3\":null,\"S4\":null,\"S5_binario_mb\":$S5_MB,\"S5_binario_bytes\":$BIN_BYTES,\"S5_rss_kb\":\"$S5_RSS_KB\",\"S5_overhead_host\":0,\"S6_tools_list_bytes\":$S6_TOOLS_BYTES,\"S6_tools_list_tokens\":$S6_TOOLS_TOKENS,\"S6_initialize_bytes\":$S6_INIT_BYTES}"
+  echo "{\"fecha\":\"$FECHA\",\"commit\":\"$COMMIT\",\"hardware\":\"$HARDWARE\",\"binario\":\"$VERSION_TXT\",\"L1_ms\":\"$L1\",\"L2_ms\":\"$L2\",\"L3\":null,\"L4\":null,\"L5\":null,\"L6\":null,\"L7\":null,\"S1\":$S1,\"S2\":null,\"S3\":null,\"S4\":null,\"S5_binario_mb\":$S5_MB,\"S5_binario_bytes\":$BIN_BYTES,\"S5_rss_kb\":\"$S5_RSS_KB\",\"S5_overhead_host\":0,\"S6_tools_list_bytes\":$S6_TOOLS_BYTES,\"S6_tools_list_tokens\":$S6_TOOLS_TOKENS,\"S6_initialize_bytes\":$S6_INIT_BYTES,\"S6_json_bytes\":$S6_JSON_BYTES}"
   echo '```'
 } | tee "${OUT:-/dev/stdout}"

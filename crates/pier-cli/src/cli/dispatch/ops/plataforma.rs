@@ -10,6 +10,7 @@ use std::path::Path;
 pub(super) async fn dispatch_platform_ops(
     command: Command,
     config_path: &Path,
+    json: bool,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
         command @ (Command::Redeploy(crate::cli::RedeployArgs { .. })
@@ -37,7 +38,7 @@ pub(super) async fn dispatch_platform_ops(
         | Command::LightSite(crate::cli::LightSiteArgs { .. })
         | Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs { .. })
         | Command::PurgeDockerHost(crate::cli::PurgeDockerHostArgs { .. })) => {
-            coolify::dispatch_coolify_platform_ops(command, config_path).await
+            coolify::dispatch_coolify_platform_ops(command, config_path, json).await
         }
         _ => Err(CoolifyError::Validation("grupo platform ops invalido".into())),
     }

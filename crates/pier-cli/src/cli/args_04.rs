@@ -206,9 +206,6 @@ pub struct IncidentInvestigateArgs {
     #[arg(short, long)]
     pub name: String,
 
-    /// Output en JSON
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 
     /// Guarda el reporte en un archivo local (sin secretos)
     #[arg(long)]
@@ -233,9 +230,6 @@ pub struct IncidentLogsArgs {
     #[arg(long)]
     pub patterns: Option<String>,
 
-    /// Output en JSON
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -252,9 +246,6 @@ pub struct ContainerEventsArgs {
     #[arg(long)]
     pub until: Option<String>,
 
-    /// Output en JSON
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -263,9 +254,6 @@ pub struct ContainerInspectArgs {
     #[arg(short, long)]
     pub name: String,
 
-    /// Output en JSON
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -274,9 +262,6 @@ pub struct ContainerStatsArgs {
     #[arg(short, long)]
     pub name: String,
 
-    /// Output en JSON
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -289,9 +274,6 @@ pub struct DbStatsArgs {
     #[arg(long, default_value_t = 5)]
     pub threshold: u32,
 
-    /// Output en JSON
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 }
 
 #[derive(Args)]
@@ -320,9 +302,6 @@ pub struct DbCompareArgs {
     #[arg(long, default_value_t = 20)]
     pub limit_diff: usize,
 
-    /// Output en JSON
-    #[arg(long, default_value_t = false)]
-    pub json: bool,
 
     /// Modo ligero: solo conteos + hashes sin contenedor temporal
     #[arg(long, default_value_t = false)]

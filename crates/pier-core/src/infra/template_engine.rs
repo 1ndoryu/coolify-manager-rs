@@ -145,6 +145,11 @@ fn rust_extra_domain_labels(extra_domains: &[String], primary_service_slug: &str
 mod tests {
     use super::*;
 
+    /* [PR-007] Las plantillas viven en la raiz del workspace, no en el crate. */
+    fn plantillas_dir() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../config/templates")
+    }
+
     #[test]
     fn test_render_simple() {
         let template = "Hello {{NAME}}, welcome to {{PLACE}}!";
@@ -386,8 +391,7 @@ mod tests {
      * en el despliegue real de agape. */
     #[test]
     fn test_rust_stack_template_host_rules_have_backticks() {
-        let template_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("config/templates/rust-stack.yaml");
+        let template_path = plantillas_dir().join("rust-stack.yaml");
         let template = std::fs::read_to_string(&template_path)
             .unwrap_or_else(|e| panic!("no se pudo leer rust-stack.yaml: {e}"));
         let vars = rust_vars_full(
@@ -443,7 +447,7 @@ mod tests {
      * la imagen laptop y el build VPS dejan de ser equivalentes sin aviso. */
     #[test]
     fn test_kamples_dockerfile_matches_inline_block() {
-        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("config/templates");
+        let base = plantillas_dir();
         let file_docker = std::fs::read_to_string(base.join("Dockerfile.kamples"))
             .expect("no se pudo leer Dockerfile.kamples");
         let stack = std::fs::read_to_string(base.join("kamples-stack.yaml"))
@@ -488,7 +492,7 @@ mod tests {
      * tag y NO incluye bloque build (compilar en la VPS queda prohibido). */
     #[test]
     fn test_kamples_image_stack_renders_image_without_build() {
-        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("config/templates");
+        let base = plantillas_dir();
         let template = std::fs::read_to_string(base.join("kamples-image-stack.yaml"))
             .expect("no se pudo leer kamples-image-stack.yaml");
         let tema = VarsTema {

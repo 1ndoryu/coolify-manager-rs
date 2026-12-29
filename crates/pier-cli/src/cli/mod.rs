@@ -50,6 +50,10 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub mcp: bool,
 
+    /// Emite salida JSON compacta y determinista (contrato para agentes)
+    #[arg(long, global = true)]
+    pub json: bool,
+
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -294,6 +298,9 @@ pub enum Command {
 
     /// Importa settings.json a un manifiesto pier.toml portable (secretos como env:VAR)
     ImportSettings(ImportSettingsArgs),
+
+    /// Deriva un plan verificable (dry-run) del manifiesto pier.toml sin mutar nada
+    Plan(PlanArgs),
 
     /// Muestra la ruta de settings.json resuelta por el binario actual
     GetConfigPath,

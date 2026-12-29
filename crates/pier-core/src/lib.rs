@@ -4,6 +4,7 @@
  */
 
 pub mod config;
+pub mod contract;
 pub mod domain;
 pub mod env_loader;
 pub mod error;

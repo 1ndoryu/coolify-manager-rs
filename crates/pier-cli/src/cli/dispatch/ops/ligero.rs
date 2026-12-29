@@ -9,6 +9,7 @@ use std::path::Path;
 pub(super) async fn dispatch_lightweight_platform_ops(
     command: Command,
     config_path: &Path,
+    json: bool,
 ) -> std::result::Result<(), CoolifyError> {
     match command {
         Command::BootstrapTargetLight(crate::cli::BootstrapTargetLightArgs { target, dry_run }) => {
@@ -20,7 +21,6 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             fqdn,
             access_user,
             access_password,
-            json,
         }) => {
             pier_coolify::commands::provision_static::execute(
                 config_path,
@@ -33,7 +33,7 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             )
             .await
         }
-        Command::InventoryLight(crate::cli::InventoryLightArgs { target, json }) => {
+        Command::InventoryLight(crate::cli::InventoryLightArgs { target }) => {
             pier_coolify::commands::inventory_light::execute(config_path, &target, json).await
         }
         Command::LightBackup(crate::cli::LightBackupArgs {
@@ -42,7 +42,6 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             tier,
             label,
             list,
-            json,
         }) => {
             pier_coolify::commands::light_backup::execute(
                 config_path,
@@ -61,7 +60,6 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             backup_id,
             access_password,
             skip_safety_snapshot,
-            json,
         }) => {
             pier_coolify::commands::light_restore::execute(
                 config_path,
@@ -82,7 +80,6 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             access_user,
             access_password,
             delete_volumes,
-            json,
         }) => {
             pier_coolify::commands::light_site::execute(&pier_coolify::commands::light_site::ParamsLightSite {
                 config_path,

@@ -1773,6 +1773,7 @@ dependencies = [
  "pier-legacy",
  "pier-mcp",
  "pier-ssh",
+ "serde",
  "tempfile",
  "tokio",
  "tracing",
