@@ -28,26 +28,24 @@
 
 ## Siguiente bloque
 
-- `PR-007` — Contrato CLI para agentes: `--json`, códigos semánticos y `--dry-run`/plan como primer paso de `P2`.
+- `PR-008` — Guardrails de agentes, confirmación destructiva y redacción de secretos como siguiente paso de `P2`.
 
 ## Pendientes
 
-- [ ] `PR-007` — **Contrato CLI para agentes: `--json`, códigos semánticos y `--dry-run`/plan.** Salida JSON compacta y determinista, códigos de salida normalizados y `plan`/`--dry-run` con diff verificable antes de mutar en todos los comandos núcleo. Hecho con tests de contrato JSON al 100 %.
-  · prioridad: alta · eje: agentes-y-contratos · fase: P2
 - [ ] `PR-008` — **Guardrails de agentes, confirmación destructiva y redacción de secretos.** Separar lectura vs mutación planificada (`--yes`/plan-hash), exigir confirmación tipada en destructivas (absorbe `purge-docker-host`), exigir coincidencia exacta por ID en `exec` y redactar secretos (`S1 = 0`). Hecho con suite negativa en 0 fallos.
-  · prioridad: alta · eje: agentes-y-contratos · fase: P2 · depende-de: PR-007
+  · prioridad: alta · eje: agentes-y-contratos · fase: P2
 - [ ] `PR-009` — **Renovar servidor MCP a catálogo agnóstico `pier_*`.** Migrar tools `coolify_*` a `pier_*` con esquemas estrictos, lectura vs mutación planificada, recursos de estado/auditoría y respuestas compactas (`S6`). Hecho con smoke MCP automatizado en sandbox.
   · prioridad: alta · eje: agentes-y-contratos · fase: P2 · depende-de: PR-008
 - [ ] `PR-010` — **Motor `pier-compose`: deploy seguro en Docker Compose puro sin Coolify.** Evolucionar `lightweight_runtime_manager` con proxy TLS automático (Caddy/Traefik), imagen OCI/build reproducible, env seguro, healthcheck, zero-downtime y rollback atómico E11. Hecho con E2E completo en sandbox.
-  · prioridad: alta · eje: motores-y-migracion · fase: P3 · depende-de: PR-007
+  · prioridad: alta · eje: motores-y-migracion · fase: P3
 - [ ] `PR-011` — **Motor `pier-native`: deploy seguro fuera de contenedor (bare-metal `systemd`).** Provisión de usuario aislado, releases inmutables con symlink `current` atómico, unidad `systemd` endurecida, proxy TLS, healthcheck y rollback instantáneo. Hecho con E2E verde en sandbox.
-  · prioridad: alta · eje: motores-y-migracion · fase: P3 · depende-de: PR-007
+  · prioridad: alta · eje: motores-y-migracion · fase: P3
 - [ ] `PR-012` — **Motor `pier-migrate`: migración transaccional `Coolify ↔ Pier` y `Contenedor ↔ Nativo`.** Inspección de stack origen, generación de `pier.toml` + plan diff, copia consistente de BD/archivos, arranque paralelo verificado, corte DNS y rollback inmediato. Hecho con E2E de migración íntegra en sandbox.
   · prioridad: alta · eje: motores-y-migracion · fase: P3 · depende-de: PR-010, PR-011
 - [ ] `PR-013` — **Modelo multi-cliente / multi-tenant para hosting VPS.** Aislamiento por cliente (usuarios Linux dedicados, redes Docker aisladas, cuotas CPU/RAM/disco, backups segregados y auditoría por tenant). Hecho con prueba `S4 = 0` accesos cruzados entre 2 tenants en sandbox.
   · prioridad: alta · eje: seguridad-y-hosting · fase: P4 · depende-de: PR-010, PR-011
 - [ ] `PR-014` — **Unificar hardening VPS, auditoría de seguridad/proyectos y mantenimiento.** Consolidar `audit*`, `harden-ssh`, `enforce-host-security`, `optimize-host`, `maintain-host`, `schedule-maintenance` y `tailscale` en `pier-host` con salida JSON y test unitario pendiente de `sample_sites_for_target`. Hecho en sandbox.
-  · prioridad: media · eje: seguridad-y-hosting · fase: P4 · depende-de: PR-007
+  · prioridad: media · eje: seguridad-y-hosting · fase: P4
 - [ ] `PR-015` — **Generalizar backups multi-destino, DNS, proveedores, failover y alertas SMTP.** Desacoplar `backup`/`restore`/`archivar` (SSH/rsync, Drive, S3), `cloudflare_api`, `contabo_api`, `failover` y `lettre` para los 3 runtimes con `sha256` y prueba de restore. Hecho con E2E en sandbox.
   · prioridad: media · eje: seguridad-y-hosting · fase: P4 · depende-de: PR-010, PR-011
 - [ ] `PR-016` — **Optimizar rendimiento, concurrencia SSH/Bollard y fiabilidad ante cortes.** Perfilar `L1..L7` (multiplexación `russh`, streaming, timeouts, lock remoto `PIER_LOCK`, idempotencia `S2` y tamaño binario `S5`). Hecho con todas las metas `L1..L7` y `S2`/`S3`/`S5` en verde en `bench-v1`.
