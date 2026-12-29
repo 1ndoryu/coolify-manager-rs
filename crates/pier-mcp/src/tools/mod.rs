@@ -5,6 +5,7 @@
  * las rutas (`tools::list_tools`, `tools::call_tool`).
  */
 
+pub mod catalogo;
 pub mod definiciones;
 pub mod despacho;
 

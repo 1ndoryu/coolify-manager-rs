@@ -2,9 +2,11 @@
  * MCP Tools — despacho/sitios: routers de sitios (vida y config).
  * (split 119A-5 de despacho.rs para bajar del limite de 500 lineas;
  * codigo verbatim del original.)
+ * [PR-009] Tools pier_* y respuestas JSON compactas.
  */
 
 use super::comun::{get_bool, get_opt_str, get_str, get_str_or};
+use super::super::catalogo;
 use pier_core::error::CoolifyError;
 
 use serde_json::Value;
@@ -18,7 +20,7 @@ pub(crate) async fn despachar_sitios(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_new_site" | "coolify_deploy_theme" | "coolify_list_sites" | "coolify_restart" => {
+        "pier_new_site" | "pier_deploy_theme" | "pier_list_sites" | "pier_restart" => {
             despachar_sitios_vida(config_path, name, args).await
         }
         _ => despachar_sitios_config(config_path, name, args).await,
@@ -32,7 +34,7 @@ async fn despachar_sitios_vida(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_new_site" => {
+        "pier_new_site" => {
             let site_name = get_str(args, "site_name")?;
             let domain = get_str(args, "domain")?;
             let glory_branch = get_str_or(args, "glory_branch", "main");
@@ -67,12 +69,13 @@ async fn despachar_sitios_vida(
                 build_mode: &build_mode,
             })
             .await?;
-            Ok(format!(
-                "Sitio '{site_name}' creado exitosamente en {domain}"
+            Ok(catalogo::ok(
+                "pier_new_site",
+                &format!("Sitio '{site_name}' creado exitosamente en {domain}"),
             ))
         }
 
-        "coolify_deploy_theme" => {
+        "pier_deploy_theme" => {
             let site_name = get_str(args, "site_name")?;
             let glory_branch = get_opt_str(args, "glory_branch");
             let library_branch = get_opt_str(args, "library_branch");
@@ -94,16 +97,21 @@ async fn despachar_sitios_vida(
                 },
             )
             .await?;
-            Ok(format!("Tema desplegado en '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_deploy_theme",
+                &format!("Tema desplegado en '{site_name}'"),
+            ))
         }
 
-        "coolify_list_sites" => {
+        "pier_list_sites" => {
             let detailed = get_bool(args, "detailed");
-            pier_coolify::commands::list_sites::execute(config_path, detailed, false).await?;
-            Ok("Lista de sitios mostrada".to_string())
+            let json = pier_coolify::commands::list_sites::listar_json(config_path, detailed).await?;
+            let data: Value = serde_json::from_str(&json)
+                .map_err(|e| CoolifyError::Internal(format!("list_sites json: {e}")))?;
+            Ok(catalogo::ok_data("pier_list_sites", data))
         }
 
-        "coolify_restart" => {
+        "pier_restart" => {
             let site_name = get_opt_str(args, "site_name");
             let all = get_bool(args, "all");
             let only_db = get_bool(args, "only_db");
@@ -116,7 +124,7 @@ async fn despachar_sitios_vida(
                 only_wordpress,
             )
             .await?;
-            Ok("Servicio(s) reiniciado(s)".to_string())
+            Ok(catalogo::ok("pier_restart", "Servicio(s) reiniciado(s)"))
         }
 
         _ => Err(CoolifyError::Validation(format!(
@@ -132,23 +140,32 @@ async fn despachar_sitios_config(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_set_domain" => {
+        "pier_set_domain" => {
             let site_name = get_str(args, "site_name")?;
             let new_domain = get_str(args, "new_domain")?;
             pier_legacy::commands::set_domain::execute(config_path, &site_name, &new_domain).await?;
-            Ok(format!("Dominio actualizado a '{new_domain}'"))
+            Ok(catalogo::ok(
+                "pier_set_domain",
+                &format!("Dominio actualizado a '{new_domain}'"),
+            ))
         }
 
-        "coolify_redeploy" => {
+        "pier_redeploy" => {
             let site_name = get_str(args, "site_name")?;
             pier_coolify::commands::redeploy::execute(config_path, &site_name, false).await?;
-            Ok(format!("Redeploy iniciado para '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_redeploy",
+                &format!("Redeploy iniciado para '{site_name}'"),
+            ))
         }
 
-        "coolify_deploy_websocket" => {
+        "pier_deploy_websocket" => {
             let site_name = get_str(args, "site_name")?;
             pier_coolify::commands::deploy_websocket::execute(config_path, &site_name).await?;
-            Ok(format!("WebSocket desplegado en '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_deploy_websocket",
+                &format!("WebSocket desplegado en '{site_name}'"),
+            ))
         }
 
         _ => Err(CoolifyError::Validation(format!(

@@ -344,34 +344,100 @@ else
   pendiente "contrato JSON plan/validate/import-settings (PR-007: subcomando plan aun no existe)"
 fi
 
-printf '%s\n%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"canario-v1","version":"1.0"}}}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  | (cd "$CERO" && timeout 15 "$BIN" --mcp >"$SANDBOX/mcp.out" 2>"$SANDBOX/mcp.err")
+# --- 3d. Smoke MCP pier_* (PR-009) -------------------------------------------
+mkdir -p "$CERO/config"
+cat >"$CERO/config/settings.json" <<'JSON'
+{
+  "vps": {"ip": "203.0.113.10", "user": "root", "sshKey": "/home/usuario/.ssh/id_ed25519"},
+  "coolify": {"baseUrl": "http://203.0.113.10:8000", "apiToken": "tok-prueba-1", "serverUuid": "srv-1", "projectUuid": "proj-1"},
+  "wordpress": {"dbUser": "manager", "dbPassword": "clave-db-1", "defaultAdminEmail": "ops@ejemplo.test"},
+  "glory": {"templateRepo": "https://github.com/ejemplo/plantilla.git", "libraryRepo": "https://github.com/ejemplo/libreria.git"},
+  "sitios": [{"nombre": "blog", "dominio": "https://blog.ejemplo.test/", "stackUuid": "owck8sww4ogk8gskgwcsk4w0"}]
+}
+JSON
+cat >"$SANDBOX/mcp.in" <<'JSONRPC'
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"canario-v1","version":"1.0"}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"pier_list_sites","arguments":{}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"pier_restart","arguments":{"site_name":"blog"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"pier_restart","arguments":{"site_name":"blog","dry_run":true}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"pier_restart","arguments":{"site_name":"blog","plan_hash":"0000000000000000000000000000000000000000000000000000000000000000"}}}
+{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"pier_restore_backup","arguments":{"site_name":"blog","backup_id":"b1","yes":true}}}
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"pier_restore_backup","arguments":{"site_name":"blog","backup_id":"b1","yes":true,"confirm":"otro"}}}
+{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"pier_list_sites","arguments":{"otro":1}}}
+{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"coolify_list_sites","arguments":{}}}
+{"jsonrpc":"2.0","id":11,"method":"resources/list"}
+{"jsonrpc":"2.0","id":12,"method":"resources/read","params":{"uri":"pier://status"}}
+{"jsonrpc":"2.0","id":13,"method":"resources/read","params":{"uri":"pier://audit"}}
+{"jsonrpc":"2.0","id":14,"method":"resources/read","params":{"uri":"pier://sites"}}
+{"jsonrpc":"2.0","id":15,"method":"resources/read","params":{"uri":"pier://config"}}
+JSONRPC
+(cd "$CERO" && timeout 15 "$BIN" --mcp <"$SANDBOX/mcp.in" >"$SANDBOX/mcp.out" 2>"$SANDBOX/mcp.err")
 MCP_RC=$?
 MCP_RESUMEN="$(node -e '
 const fs = require("fs");
-const crudo = fs.readFileSync(0, "utf8");
+const crudo = fs.readFileSync(process.argv[1], "utf8");
 const lineas = crudo.split(/\r?\n/).filter((l) => l.trim().length > 0);
-if (lineas.length < 2) { console.error("lineas JSON-RPC insuficientes: " + lineas.length); process.exit(1); }
-let init;
-let lista;
-try { init = JSON.parse(lineas[0]); lista = JSON.parse(lineas[1]); } catch (e) { console.error("JSON invalido: " + e.message); process.exit(1); }
-const r0 = init.result || {};
-const r1 = lista.result || {};
-const tools = Array.isArray(r1.tools) ? r1.tools : [];
-if (!r0.protocolVersion || !r0.serverInfo || !r0.serverInfo.name) { console.error("initialize sin protocolVersion/serverInfo"); process.exit(1); }
-if (tools.length < 1) { console.error("tools/list vacio"); process.exit(1); }
-const malos = tools.filter((t) => !t || typeof t.name !== "string" || !t.name || typeof t.inputSchema !== "object" || t.inputSchema === null);
-if (malos.length > 0) { console.error("tools sin name/inputSchema: " + malos.length); process.exit(1); }
-console.log(tools.length + " tools, " + Buffer.byteLength(crudo, "utf8") + " bytes");
-' <"$SANDBOX/mcp.out" 2>&1)"
+if (lineas.length !== 15) { console.error("respuestas JSON-RPC: " + lineas.length + " (esperadas 15)"); process.exit(1); }
+const porId = {};
+for (const l of lineas) {
+  let m;
+  try { m = JSON.parse(l); } catch (e) { console.error("linea no JSON: " + l.slice(0, 80)); process.exit(1); }
+  porId[m.id] = m;
+}
+const fallo = (msg) => { console.error(msg); process.exit(1); };
+const init = porId[1].result || {};
+if (init.serverInfo.name !== "pier") fallo("serverInfo.name=" + init.serverInfo.name);
+const tools = (porId[2].result || {}).tools || [];
+if (tools.length !== 26) fallo("tools=" + tools.length);
+const nombres = tools.map((t) => t.name);
+if (!nombres.every((n) => n.startsWith("pier_"))) fallo("tool no pier_*");
+if (nombres.some((n) => n.startsWith("coolify_"))) fallo("queda coolify_*");
+const malos = tools.filter((t) => !t.inputSchema || t.inputSchema.additionalProperties !== false);
+if (malos.length > 0) fallo("sin additionalProperties:false: " + malos.map((t) => t.name).join(","));
+const props = (n) => (tools.find((t) => t.name === n) || { inputSchema: { properties: {} } }).inputSchema.properties || {};
+for (const n of ["pier_restart", "pier_health", "pier_backup", "pier_migrate"]) {
+  for (const k of ["dry_run", "yes", "plan_hash"]) if (!(k in props(n))) fallo(n + " sin " + k);
+}
+for (const n of ["pier_import_db", "pier_restore_backup", "pier_migrate", "pier_failover"]) if (!("confirm" in props(n))) fallo(n + " sin confirm");
+for (const n of ["pier_list_sites", "pier_view_logs", "pier_db_compare"]) if ("yes" in props(n)) fallo(n + " de lectura con yes");
+const texto = (id) => { const r = porId[id].result || {}; return { t: ((r.content || [])[0] || {}).text || "", err: r.isError === true }; };
+const list = texto(3);
+if (list.err) fallo("list_sites isError: " + list.t);
+const lv = JSON.parse(list.t);
+if (lv.ok !== true || lv.tool !== "pier_list_sites" || lv.data.total !== 1 || lv.data.sites[0].name !== "blog") fallo("list_sites sobre: " + list.t);
+if (list.t.includes("\n")) fallo("list_sites no compacto");
+const errorTexto = (id) => { const r = texto(id); if (!r.err) fallo("id " + id + " debio ser error: " + r.t); return r.t; };
+if (!errorTexto(4).includes("Bloqueado")) fallo("restart sin aprobacion: " + texto(4).t);
+if (!errorTexto(6).includes("plan_hash")) fallo("plan_hash incorrecto: " + texto(6).t);
+if (!errorTexto(7).includes("confirmacion tipada")) fallo("restore sin confirm: " + texto(7).t);
+if (!errorTexto(8).includes("confirmacion tipada")) fallo("restore confirm incorrecto: " + texto(8).t);
+if (!errorTexto(9).includes("desconocido")) fallo("parametro desconocido: " + texto(9).t);
+if (!errorTexto(10).includes("no existe")) fallo("tool coolify_*: " + texto(10).t);
+const plan = texto(5);
+if (plan.err) fallo("dry_run isError: " + plan.t);
+const pv = JSON.parse(plan.t);
+if (pv.ok !== true || pv.dry_run !== true || !/^[0-9a-f]{64}$/.test(pv.plan_hash) || pv.args.site_name !== "blog") fallo("plan invalido: " + plan.t);
+const recursos = (porId[11].result || {}).resources || [];
+if (recursos.length !== 5 || !recursos.every((r) => r.uri.startsWith("pier://"))) fallo("recursos: " + recursos.length);
+const leer = (id) => JSON.parse(((porId[id].result || {}).contents || [])[0].text || "null");
+const estado = leer(12);
+if (estado.configLoaded !== true || estado.tools !== 26 || estado.resources !== 5) fallo("status: " + JSON.stringify(estado));
+const audit = leer(13);
+if (audit.counts.destructive !== 4 || audit.tools.length !== 26) fallo("audit: " + JSON.stringify(audit.counts));
+const sitios = leer(14);
+if (!Array.isArray(sitios) || sitios.length !== 1 || sitios[0].name !== "blog") fallo("sites: " + JSON.stringify(sitios));
+const cfg = leer(15);
+if (cfg.coolify.apiToken !== "***" || JSON.stringify(cfg).includes("tok-prueba-1")) fallo("config filtra token");
+console.log(tools.length + " tools pier_*, " + recursos.length + " recursos, " + Buffer.byteLength(crudo, "utf8") + " bytes");
+' "$SANDBOX/mcp.out" 2>&1)"
 MCP_NODE_RC=$?
 if [ "$MCP_RC" -eq 0 ] && [ "$MCP_NODE_RC" -eq 0 ]; then
-  ok "--mcp tools/list: $MCP_RESUMEN"
+  ok "smoke MCP pier_*: $MCP_RESUMEN"
 else
-  fallo "--mcp tools/list (rc=$MCP_RC): $MCP_RESUMEN"
+  fallo "smoke MCP pier_* (rc=$MCP_RC): $MCP_RESUMEN"
 fi
+rm -rf "$CERO/config"
 
 # --- 4. Deploy + healthcheck + idempotencia + rollback ----------------------
 paso 4/6 "deploy + healthcheck + idempotencia + rollback"

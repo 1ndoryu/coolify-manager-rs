@@ -15,5 +15,9 @@ pier-coolify.workspace = true
 pier-host.workspace = true
 pier-legacy.workspace = true
 
+[dev-dependencies]
+tokio.workspace = true
+tempfile.workspace = true
+
 [lints]
 workspace = true

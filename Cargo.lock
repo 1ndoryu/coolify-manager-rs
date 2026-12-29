@@ -1873,6 +1873,8 @@ dependencies = [
  "pier-legacy",
  "serde",
  "serde_json",
+ "tempfile",
+ "tokio",
  "tracing",
 ]
 

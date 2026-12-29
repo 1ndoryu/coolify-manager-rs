@@ -2,9 +2,11 @@
  * MCP Tools — despacho/bd: routers de base de datos (transferencia y respaldo).
  * (split 119A-5 de despacho.rs para bajar del limite de 500 lineas;
  * codigo verbatim del original.)
+ * [PR-009] Tools pier_* y respuestas JSON compactas.
  */
 
 use super::comun::{get_bool, get_opt_str, get_str, get_str_or};
+use super::super::catalogo;
 use pier_core::error::CoolifyError;
 
 use serde_json::Value;
@@ -16,7 +18,7 @@ pub(crate) async fn despachar_bd(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_import_db" | "coolify_export_db" => {
+        "pier_import_db" | "pier_export_db" => {
             despachar_bd_transferencia(config_path, name, args).await
         }
         _ => despachar_bd_respaldo(config_path, name, args).await,
@@ -30,7 +32,7 @@ async fn despachar_bd_transferencia(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_import_db" => {
+        "pier_import_db" => {
             let site_name = get_str(args, "site_name")?;
             let sql_file = get_str(args, "sql_file_path")?;
             let fix_urls = get_bool(args, "fix_urls");
@@ -41,10 +43,13 @@ async fn despachar_bd_transferencia(
                 fix_urls,
             )
             .await?;
-            Ok(format!("Base de datos importada en '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_import_db",
+                &format!("Base de datos importada en '{site_name}'"),
+            ))
         }
 
-        "coolify_export_db" => {
+        "pier_export_db" => {
             let site_name = get_str(args, "site_name")?;
             let output = args
                 .get("output_path")
@@ -52,7 +57,10 @@ async fn despachar_bd_transferencia(
                 .map(PathBuf::from);
             pier_coolify::commands::export_database::execute(config_path, &site_name, output.as_deref())
                 .await?;
-            Ok(format!("Base de datos exportada de '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_export_db",
+                &format!("Base de datos exportada de '{site_name}'"),
+            ))
         }
 
         _ => Err(CoolifyError::Validation(format!(
@@ -68,7 +76,7 @@ async fn despachar_bd_respaldo(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_backup" => {
+        "pier_backup" => {
             let site_name = get_str(args, "site_name")?;
             let tier = get_str_or(args, "tier", "manual");
             let label = get_opt_str(args, "label");
@@ -81,14 +89,15 @@ async fn despachar_bd_respaldo(
                 list,
             )
             .await?;
-            Ok(if list {
+            let mensaje = if list {
                 format!("Backups listados para '{site_name}'")
             } else {
                 format!("Backup creado para '{site_name}'")
-            })
+            };
+            Ok(catalogo::ok("pier_backup", &mensaje))
         }
 
-        "coolify_restore_backup" => {
+        "pier_restore_backup" => {
             let site_name = get_str(args, "site_name")?;
             let backup_id = get_str(args, "backup_id")?;
             let skip_safety_snapshot = get_bool(args, "skip_safety_snapshot");
@@ -99,10 +108,13 @@ async fn despachar_bd_respaldo(
                 skip_safety_snapshot,
             )
             .await?;
-            Ok(format!("Backup '{backup_id}' restaurado en '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_restore_backup",
+                &format!("Backup '{backup_id}' restaurado en '{site_name}'"),
+            ))
         }
 
-        "coolify_migrate" => {
+        "pier_migrate" => {
             let site_name = get_str(args, "site_name")?;
             let target = get_str(args, "target")?;
             let dry_run = get_bool(args, "dry_run");
@@ -115,12 +127,13 @@ async fn despachar_bd_respaldo(
                 switch_dns,
             )
             .await?;
-            Ok(format!(
-                "Migracion ejecutada para '{site_name}' hacia '{target}'"
+            Ok(catalogo::ok(
+                "pier_migrate",
+                &format!("Migracion ejecutada para '{site_name}' hacia '{target}'"),
             ))
         }
 
-        "coolify_db_compare" => {
+        "pier_db_compare" => {
             let site_name = get_str(args, "site_name")?;
             let dump = get_opt_str(args, "dump");
             let against = get_opt_str(args, "against");
@@ -147,7 +160,8 @@ async fn despachar_bd_respaldo(
                 },
             )
             .await?;
-            Ok(json)
+            let data: Value = serde_json::from_str(&json).unwrap_or(Value::String(json));
+            Ok(catalogo::ok_data("pier_db_compare", data))
         }
 
         _ => Err(CoolifyError::Validation(format!(

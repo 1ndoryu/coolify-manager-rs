@@ -2,9 +2,11 @@
  * MCP Tools — despacho/infra: routers de infraestructura (red y ops).
  * (split 119A-5 de despacho.rs para bajar del limite de 500 lineas;
  * codigo verbatim del original.)
+ * [PR-009] Tools pier_* y respuestas JSON compactas.
  */
 
 use super::comun::{get_bool, get_opt_str, get_str, get_str_or};
+use super::super::catalogo;
 use pier_core::error::CoolifyError;
 
 use serde_json::Value;
@@ -16,10 +18,10 @@ pub(crate) async fn despachar_infra(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_switch_dns" | "coolify_setup_smtp" => {
+        "pier_switch_dns" | "pier_setup_smtp" => {
             despachar_infra_red(config_path, name, args).await
         }
-        "coolify_failover" | "coolify_install_coolify" | "coolify_run_script" => {
+        "pier_failover" | "pier_install_coolify" | "pier_run_script" => {
             despachar_infra_ops(config_path, name, args).await
         }
         _ => Err(CoolifyError::Validation(format!(
@@ -35,7 +37,7 @@ async fn despachar_infra_red(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_switch_dns" => {
+        "pier_switch_dns" => {
             let site_name = get_str(args, "site_name")?;
             let target = get_opt_str(args, "target");
             let target_ip = get_opt_str(args, "target_ip");
@@ -48,10 +50,13 @@ async fn despachar_infra_red(
                 dry_run,
             )
             .await?;
-            Ok(format!("DNS conmutado para '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_switch_dns",
+                &format!("DNS conmutado para '{site_name}'"),
+            ))
         }
 
-        "coolify_setup_smtp" => {
+        "pier_setup_smtp" => {
             let site_name = get_opt_str(args, "site_name");
             let all = get_bool(args, "all");
             let test = get_bool(args, "test");
@@ -65,7 +70,7 @@ async fn despachar_infra_red(
                 false,
             )
             .await?;
-            Ok("SMTP configurado".to_string())
+            Ok(catalogo::ok("pier_setup_smtp", "SMTP configurado"))
         }
 
         _ => Err(CoolifyError::Validation(format!(
@@ -81,7 +86,7 @@ async fn despachar_infra_ops(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_failover" => {
+        "pier_failover" => {
             let site_name = get_str(args, "site_name")?;
             let target = get_str(args, "target")?;
             let backup_id = get_opt_str(args, "backup_id");
@@ -96,16 +101,22 @@ async fn despachar_infra_ops(
                 skip_provision,
             )
             .await?;
-            Ok(format!("Failover completado: '{site_name}' -> '{target}'"))
+            Ok(catalogo::ok(
+                "pier_failover",
+                &format!("Failover completado: '{site_name}' -> '{target}'"),
+            ))
         }
 
-        "coolify_install_coolify" => {
+        "pier_install_coolify" => {
             let target = get_str(args, "target")?;
             pier_coolify::commands::install_coolify::execute(config_path, &target).await?;
-            Ok(format!("Coolify instalado en target '{target}'"))
+            Ok(catalogo::ok(
+                "pier_install_coolify",
+                &format!("Coolify instalado en target '{target}'"),
+            ))
         }
 
-        "coolify_run_script" => {
+        "pier_run_script" => {
             let site_name = get_str(args, "site_name")?;
             let file_path = get_str(args, "file_path")?;
             let interpreter = get_opt_str(args, "interpreter");
@@ -120,7 +131,10 @@ async fn despachar_infra_ops(
                 script_args.as_deref(),
             )
             .await?;
-            Ok(format!("Script ejecutado en '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_run_script",
+                &format!("Script ejecutado en '{site_name}'"),
+            ))
         }
 
         _ => Err(CoolifyError::Validation(format!(

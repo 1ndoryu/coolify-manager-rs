@@ -2,9 +2,11 @@
  * MCP Tools — despacho/diagnostico: routers de diagnostico (salud y runtime).
  * (split 119A-5 de despacho.rs para bajar del limite de 500 lineas;
  * codigo verbatim del original.)
+ * [PR-009] Tools pier_* y respuestas JSON compactas.
  */
 
 use super::comun::{get_bool, get_opt_str, get_str, get_str_or};
+use super::super::catalogo;
 use pier_core::error::CoolifyError;
 
 use serde_json::Value;
@@ -16,7 +18,7 @@ pub(crate) async fn despachar_diagnostico(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_health" | "coolify_audit_vps" | "coolify_wp_security" => {
+        "pier_health" | "pier_audit_vps" | "pier_wp_security" => {
             despachar_diagnostico_salud(config_path, name, args).await
         }
         _ => despachar_diagnostico_runtime(config_path, name, args).await,
@@ -30,7 +32,7 @@ async fn despachar_diagnostico_salud(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_health" => {
+        "pier_health" => {
             let site_name = get_str(args, "site_name")?;
             let alert = get_bool(args, "alert");
             let repair = get_bool(args, "repair");
@@ -42,16 +44,19 @@ async fn despachar_diagnostico_salud(
                 repair,
             )
             .await?;
-            Ok(format!("Health check ejecutado para '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_health",
+                &format!("Health check ejecutado para '{site_name}'"),
+            ))
         }
 
-        "coolify_audit_vps" => {
+        "pier_audit_vps" => {
             let target = get_opt_str(args, "target");
             pier_host::commands::audit_vps::execute(config_path, target.as_deref()).await?;
-            Ok("Auditoria VPS completada".to_string())
+            Ok(catalogo::ok("pier_audit_vps", "Auditoria VPS completada"))
         }
 
-        "coolify_wp_security" => {
+        "pier_wp_security" => {
             let site_name = get_str(args, "site_name")?;
             let audit = args.get("audit").and_then(|v| v.as_bool()).unwrap_or(true);
             let user = get_opt_str(args, "user");
@@ -64,7 +69,10 @@ async fn despachar_diagnostico_salud(
                 password.as_deref(),
             )
             .await?;
-            Ok(format!("Auditoria WordPress completada para '{site_name}'"))
+            Ok(catalogo::ok(
+                "pier_wp_security",
+                &format!("Auditoria WordPress completada para '{site_name}'"),
+            ))
         }
 
         _ => Err(CoolifyError::Validation(format!(
@@ -80,7 +88,7 @@ async fn despachar_diagnostico_runtime(
     args: &Value,
 ) -> std::result::Result<String, CoolifyError> {
     match name {
-        "coolify_exec" => {
+        "pier_exec" => {
             let site_name = get_str(args, "site_name")?;
             let command = get_opt_str(args, "command");
             let php_code = get_opt_str(args, "php_code");
@@ -93,11 +101,11 @@ async fn despachar_diagnostico_runtime(
                 &target,
             )
             .await?;
-            Ok("Comando ejecutado".to_string())
+            Ok(catalogo::ok("pier_exec", "Comando ejecutado"))
         }
 
         /* [257B-1] Actualizado para pasar since, until, pattern */
-        "coolify_view_logs" => {
+        "pier_view_logs" => {
             let site_name = get_str(args, "site_name")?;
             let lines = args.get("lines").and_then(|v| v.as_u64()).unwrap_or(50) as u32;
             let target = get_str_or(args, "target", "wordpress");
@@ -121,10 +129,10 @@ async fn despachar_diagnostico_runtime(
                 pattern: pattern.as_deref(),
             })
             .await?;
-            Ok("Logs obtenidos".to_string())
+            Ok(catalogo::ok("pier_view_logs", "Logs obtenidos"))
         }
 
-        "coolify_debug" => {
+        "pier_debug" => {
             let site_name = get_str(args, "site_name")?;
             let enable = get_bool(args, "enable");
             let disable = get_bool(args, "disable");
@@ -136,22 +144,22 @@ async fn despachar_diagnostico_runtime(
                 !enable && !disable,
             )
             .await?;
-            Ok("WP_DEBUG actualizado".to_string())
+            Ok(catalogo::ok("pier_debug", "WP_DEBUG actualizado"))
         }
 
-        "coolify_cache" => {
+        "pier_cache" => {
             let site_name = get_opt_str(args, "site_name");
             let action = get_str(args, "action")?;
             let all = get_bool(args, "all");
             pier_legacy::commands::cache_site::execute(config_path, site_name.as_deref(), &action, all)
                 .await?;
-            Ok("Cache actualizado".to_string())
+            Ok(catalogo::ok("pier_cache", "Cache actualizado"))
         }
 
-        "coolify_git_status" => {
+        "pier_git_status" => {
             let site_name = get_str(args, "site_name")?;
             pier_legacy::commands::git_status::execute(config_path, &site_name).await?;
-            Ok("Estado de Git obtenido".to_string())
+            Ok(catalogo::ok("pier_git_status", "Estado de Git obtenido"))
         }
 
         _ => Err(CoolifyError::Validation(format!(

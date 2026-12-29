@@ -141,7 +141,7 @@ async fn handle_request(request: JsonRpcRequest, config_path: &Path) -> JsonRpcR
         "tools/list" => handle_tools_list(id),
         "tools/call" => handle_tools_call(id, request.params, config_path).await,
         "resources/list" => handle_resources_list(id),
-        "resources/read" => handle_resources_read(id, request.params).await,
+        "resources/read" => handle_resources_read(id, request.params, config_path).await,
         "ping" => JsonRpcResponse::success(id, serde_json::json!({})),
         _ => JsonRpcResponse::error(
             id,
@@ -161,7 +161,7 @@ fn handle_initialize(id: Value) -> JsonRpcResponse {
                 "resources": {}
             },
             "serverInfo": {
-                "name": "coolify-manager",
+                "name": "pier",
                 "version": env!("CARGO_PKG_VERSION")
             }
         }),
@@ -219,10 +219,10 @@ fn handle_resources_list(id: Value) -> JsonRpcResponse {
     )
 }
 
-async fn handle_resources_read(id: Value, params: Value) -> JsonRpcResponse {
+async fn handle_resources_read(id: Value, params: Value, config_path: &Path) -> JsonRpcResponse {
     let uri = params.get("uri").and_then(|v| v.as_str()).unwrap_or("");
 
-    match resources::read_resource(uri).await {
+    match resources::read_resource(uri, config_path).await {
         Ok(content) => JsonRpcResponse::success(
             id,
             serde_json::json!({

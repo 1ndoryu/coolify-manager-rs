@@ -1149,42 +1149,46 @@ coolify-manager --mcp
 
 ### 🧰 Herramientas MCP disponibles
 
+Todas las tools usan el prefijo `pier_*` y esquemas estrictos (`additionalProperties: false`). Las mutantes exigen `yes: true` o `plan_hash`; con `dry_run: true` devuelven un plan compacto con su `plan_hash` sin ejecutar. Las destructivas exigen además `confirm` con el `site_name` exacto.
+
 | Herramienta | Descripción |
 |---|---|
-| `new_site` | Crear sitio WordPress con tema Glory |
-| `deploy_theme` | Desplegar o actualizar tema Glory |
-| `list_sites` | Listar sitios configurados |
-| `restart_site` | Reiniciar servicios del sitio |
-| `import_database` | Importar SQL a la base de datos |
-| `export_database` | Exportar base de datos a SQL |
-| `coolify_backup` | Crear o listar backups externos |
-| `coolify_restore_backup` | Restaurar backup validado |
-| `coolify_health` | Health checks (individual o todos + alerta) |
-| `coolify_migrate` | Migrar sitio completo a otro target |
-| `coolify_audit_vps` | Auditar VPS principal o target |
-| `coolify_wp_security` | Auditar WordPress y rotar contraseña admin |
-| `exec_command` | Ejecutar comando en contenedor |
-| `view_logs` | Ver logs del contenedor |
-| `debug_site` | Activar/desactivar WP_DEBUG |
-| `cache_site` | Gestionar cache headers HTTP |
-| `git_status` | Estado Git del tema remoto |
-| `set_domain` | Cambiar dominio del sitio |
-| `redeploy` | Redeploy seguro (WP vía Coolify API, Rust vía build+swap) |
-| `setup_smtp` | Configurar SMTP relay |
-| `coolify_failover` | Restaurar sitio en VPS alternativo |
-| `coolify_restart` | Reiniciar con `only_db` / `only_wordpress` |
-| `coolify_switch_dns` | Conmutar DNS a otro target o IP |
-| `install_coolify` | Instalar Coolify en target remoto |
-| `deploy_websocket` | Desplegar servicio WebSocket (Bun) |
-| `run_script` | Subir y ejecutar script local en contenedor |
+| `pier_new_site` | Crear sitio WordPress con tema Glory |
+| `pier_deploy_theme` | Desplegar o actualizar tema Glory |
+| `pier_list_sites` | Listar sitios configurados (JSON compacto) |
+| `pier_restart` | Reiniciar servicios del sitio (`only_db` / `only_wordpress`) |
+| `pier_import_db` | Importar SQL a la base de datos (destructiva: `confirm`) |
+| `pier_export_db` | Exportar base de datos a SQL |
+| `pier_backup` | Crear o listar backups externos |
+| `pier_restore_backup` | Restaurar backup validado (destructiva: `confirm`) |
+| `pier_migrate` | Migrar sitio completo a otro target (destructiva: `confirm`) |
+| `pier_db_compare` | Comparar BD contra dump o contra otro sitio |
+| `pier_health` | Health checks (individual o todos + alerta) |
+| `pier_audit_vps` | Auditar VPS principal o target |
+| `pier_wp_security` | Auditar WordPress y rotar contraseña admin |
+| `pier_exec` | Ejecutar comando en contenedor |
+| `pier_view_logs` | Ver logs del contenedor |
+| `pier_debug` | Activar/desactivar WP_DEBUG |
+| `pier_cache` | Gestionar cache headers HTTP |
+| `pier_git_status` | Estado Git del tema remoto |
+| `pier_set_domain` | Cambiar dominio del sitio |
+| `pier_redeploy` | Redeploy seguro (WP vía Coolify API, Rust vía build+swap) |
+| `pier_setup_smtp` | Configurar SMTP relay |
+| `pier_failover` | Restaurar sitio en VPS alternativo (destructiva: `confirm`) |
+| `pier_switch_dns` | Conmutar DNS a otro target o IP |
+| `pier_install_coolify` | Instalar Coolify en target remoto |
+| `pier_deploy_websocket` | Desplegar servicio WebSocket (Bun) |
+| `pier_run_script` | Subir y ejecutar script local en contenedor |
 
 ### 📦 Recursos MCP
 
 | URI | Contenido |
 |---|---|
-| `coolify://config` | Configuración actual |
-| `coolify://sites` | Lista de sitios con estado |
-| `coolify://templates` | Templates Docker Compose disponibles |
+| `pier://config` | Configuración actual (sin secretos) |
+| `pier://sites` | Lista de sitios configurados |
+| `pier://templates` | Templates Docker Compose disponibles |
+| `pier://status` | Estado del servidor MCP y de la configuración |
+| `pier://audit` | Catálogo de tools con su clase read/mutate/destructive |
 
 ---
 

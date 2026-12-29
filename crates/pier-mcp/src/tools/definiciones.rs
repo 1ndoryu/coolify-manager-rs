@@ -1,9 +1,11 @@
 /*
  * MCP Tools — herramientas disponibles via MCP.
  * Cada tool mapea a un comando CLI con el mismo handler.
- * [257B-1] Actualizado coolify_view_logs con parámetros since/until/pattern.
+ * [257B-1] Actualizado pier_view_logs con parámetros since/until/pattern.
+ * [PR-009] Catalogo agnostico pier_* con esquemas estrictos (additionalProperties: false).
  */
 
+use super::catalogo::tool_def;
 use serde_json::Value;
 
 /// Retorna la definicion de todas las tools MCP.
@@ -25,7 +27,7 @@ fn definiciones_nucleo() -> Vec<Value> {
 fn definiciones_nucleo_sitios() -> Vec<Value> {
     vec![
         tool_def(
-            "coolify_new_site",
+            "pier_new_site",
             "Crea un nuevo sitio WordPress con tema Glory en Coolify",
             serde_json::json!({
                 "type": "object",
@@ -39,12 +41,16 @@ fn definiciones_nucleo_sitios() -> Vec<Value> {
                     "target": { "type": "string", "description": "Target opcional definido en settings.json" },
                     "image": { "type": "string", "description": "[119A-4] Imagen precompilada registry/owner/app:tag para stacks Rust (pull en vez de build; exige tag fijo, sin latest)" },
                     "skip_theme": { "type": "boolean", "description": "Omitir instalacion del tema", "default": false },
-                    "skip_cache": { "type": "boolean", "description": "Omitir cache headers", "default": false }
+                    "skip_cache": { "type": "boolean", "description": "Omitir cache headers", "default": false },
+                    "repo_url": { "type": "string", "description": "Repo del stack Rust no-glory" },
+                    "app_bin": { "type": "string", "description": "Binario de la app Rust" },
+                    "frontend_dir": { "type": "string", "description": "Directorio del frontend" },
+                    "build_mode": { "type": "string", "description": "Modo de build", "default": "laptop" }
                 }
             }),
         ),
         tool_def(
-            "coolify_deploy_theme",
+            "pier_deploy_theme",
             "Despliega o actualiza el tema Glory en un sitio existente",
             serde_json::json!({
                 "type": "object",
@@ -55,12 +61,13 @@ fn definiciones_nucleo_sitios() -> Vec<Value> {
                     "library_branch": { "type": "string", "description": "Rama de la libreria Glory" },
                     "update": { "type": "boolean", "description": "Actualizar en vez de reinstalar", "default": false },
                     "skip_react": { "type": "boolean", "description": "Omitir build de React", "default": false },
-                    "force": { "type": "boolean", "description": "Forzar git reset --hard", "default": false }
+                    "force": { "type": "boolean", "description": "Forzar git reset --hard", "default": false },
+                    "skip_backup": { "type": "boolean", "description": "Omitir backup previo", "default": false }
                 }
             }),
         ),
         tool_def(
-            "coolify_list_sites",
+            "pier_list_sites",
             "Lista todos los sitios configurados con su estado",
             serde_json::json!({
                 "type": "object",
@@ -70,7 +77,7 @@ fn definiciones_nucleo_sitios() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_restart",
+            "pier_restart",
             "Reinicia los servicios de un sitio",
             serde_json::json!({
                 "type": "object",
@@ -89,7 +96,7 @@ fn definiciones_nucleo_sitios() -> Vec<Value> {
 fn definiciones_nucleo_bd() -> Vec<Value> {
     vec![
         tool_def(
-            "coolify_import_db",
+            "pier_import_db",
             "Importa un archivo SQL en la base de datos del sitio",
             serde_json::json!({
                 "type": "object",
@@ -102,7 +109,7 @@ fn definiciones_nucleo_bd() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_export_db",
+            "pier_export_db",
             "Exporta la base de datos a un archivo SQL",
             serde_json::json!({
                 "type": "object",
@@ -114,7 +121,7 @@ fn definiciones_nucleo_bd() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_backup",
+            "pier_backup",
             "Crea o lista backups externos validados de un sitio",
             serde_json::json!({
                 "type": "object",
@@ -128,7 +135,7 @@ fn definiciones_nucleo_bd() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_restore_backup",
+            "pier_restore_backup",
             "Restaura un backup valido en un sitio",
             serde_json::json!({
                 "type": "object",
@@ -153,7 +160,7 @@ fn definiciones_diagnostico() -> Vec<Value> {
 fn definiciones_diagnostico_salud() -> Vec<Value> {
     vec![
         tool_def(
-            "coolify_health",
+            "pier_health",
             "Ejecuta health checks del sitio",
             serde_json::json!({
                 "type": "object",
@@ -166,7 +173,7 @@ fn definiciones_diagnostico_salud() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_migrate",
+            "pier_migrate",
             "Migra un sitio completo a otro target configurado",
             serde_json::json!({
                 "type": "object",
@@ -180,7 +187,7 @@ fn definiciones_diagnostico_salud() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_switch_dns",
+            "pier_switch_dns",
             "Conmuta los registros DNS del sitio hacia una IP o target",
             serde_json::json!({
                 "type": "object",
@@ -194,7 +201,7 @@ fn definiciones_diagnostico_salud() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_audit_vps",
+            "pier_audit_vps",
             "Audita rendimiento y seguridad de una VPS o target",
             serde_json::json!({
                 "type": "object",
@@ -204,7 +211,7 @@ fn definiciones_diagnostico_salud() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_wp_security",
+            "pier_wp_security",
             "Audita WordPress y permite rotar password admin",
             serde_json::json!({
                 "type": "object",
@@ -224,7 +231,7 @@ fn definiciones_diagnostico_salud() -> Vec<Value> {
 fn definiciones_diagnostico_runtime() -> Vec<Value> {
     vec![
         tool_def(
-            "coolify_exec",
+            "pier_exec",
             "Ejecuta un comando dentro del contenedor del sitio",
             serde_json::json!({
                 "type": "object",
@@ -238,7 +245,7 @@ fn definiciones_diagnostico_runtime() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_view_logs",
+            "pier_view_logs",
             "Obtiene logs del contenedor o debug.log",
             serde_json::json!({
                 "type": "object",
@@ -257,7 +264,7 @@ fn definiciones_diagnostico_runtime() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_debug",
+            "pier_debug",
             "Gestiona WP_DEBUG en un sitio",
             serde_json::json!({
                 "type": "object",
@@ -270,7 +277,7 @@ fn definiciones_diagnostico_runtime() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_cache",
+            "pier_cache",
             "Gestiona cache headers HTTP del sitio",
             serde_json::json!({
                 "type": "object",
@@ -283,7 +290,7 @@ fn definiciones_diagnostico_runtime() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_git_status",
+            "pier_git_status",
             "Estado de Git en el tema Glory remoto",
             serde_json::json!({
                 "type": "object",
@@ -306,7 +313,7 @@ fn definiciones_gestion() -> Vec<Value> {
 fn definiciones_gestion_sitios() -> Vec<Value> {
     vec![
         tool_def(
-            "coolify_set_domain",
+            "pier_set_domain",
             "Cambia el dominio de un sitio WordPress",
             serde_json::json!({
                 "type": "object",
@@ -318,7 +325,7 @@ fn definiciones_gestion_sitios() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_redeploy",
+            "pier_redeploy",
             "Fuerza un redeploy del servicio",
             serde_json::json!({
                 "type": "object",
@@ -329,7 +336,7 @@ fn definiciones_gestion_sitios() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_setup_smtp",
+            "pier_setup_smtp",
             "Configura SMTP relay en el sitio",
             serde_json::json!({
                 "type": "object",
@@ -342,7 +349,7 @@ fn definiciones_gestion_sitios() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_failover",
+            "pier_failover",
             "Failover: restaura un sitio en VPS alternativo usando backup de Drive",
             serde_json::json!({
                 "type": "object",
@@ -363,7 +370,7 @@ fn definiciones_gestion_sitios() -> Vec<Value> {
 fn definiciones_gestion_ops() -> Vec<Value> {
     vec![
         tool_def(
-            "coolify_install_coolify",
+            "pier_install_coolify",
             "Instala Coolify en un target remoto via SSH",
             serde_json::json!({
                 "type": "object",
@@ -374,7 +381,7 @@ fn definiciones_gestion_ops() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_deploy_websocket",
+            "pier_deploy_websocket",
             "Agrega servicio WebSocket (Bun) a un stack Kamples existente",
             serde_json::json!({
                 "type": "object",
@@ -385,7 +392,7 @@ fn definiciones_gestion_ops() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_run_script",
+            "pier_run_script",
             "Sube un script local al contenedor y lo ejecuta",
             serde_json::json!({
                 "type": "object",
@@ -400,7 +407,7 @@ fn definiciones_gestion_ops() -> Vec<Value> {
             }),
         ),
         tool_def(
-            "coolify_db_compare",
+            "pier_db_compare",
             "Compara la base de datos de un sitio contra un dump o contra otro sitio (E12). Descubre todas las tablas automáticamente, soporta pgvector y devuelve reporte JSON estable.",
             serde_json::json!({
                 "type": "object",
@@ -420,10 +427,55 @@ fn definiciones_gestion_ops() -> Vec<Value> {
     ]
 }
 
-fn tool_def(name: &str, description: &str, input_schema: Value) -> Value {
-    serde_json::json!({
-        "name": name,
-        "description": description,
-        "inputSchema": input_schema
-    })
+/// Esquema estricto de una tool por nombre (None si no existe).
+pub fn schema_de(name: &str) -> Option<Value> {
+    list_tools()
+        .into_iter()
+        .find(|tool| tool.get("name").and_then(Value::as_str) == Some(name))
+        .and_then(|tool| tool.get("inputSchema").cloned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{list_tools, schema_de};
+    use crate::tools::catalogo;
+    use serde_json::Value;
+
+    fn revisar_tool(tool: &Value) {
+        let name = tool["name"].as_str().unwrap();
+        assert!(name.starts_with("pier_"), "nombre no pier_*: {name}");
+        let schema = &tool["inputSchema"];
+        assert_eq!(
+            schema["additionalProperties"],
+            Value::Bool(false),
+            "{name} sin additionalProperties:false"
+        );
+        let props = schema["properties"].as_object().unwrap();
+        if catalogo::es_solo_lectura(name) {
+            assert!(!props.contains_key("yes"), "{name} de lectura no debe pedir aprobacion");
+            return;
+        }
+        for clave in ["dry_run", "yes", "plan_hash"] {
+            assert!(props.contains_key(clave), "{name} sin {clave}");
+        }
+        if catalogo::es_destructiva(name) {
+            assert!(props.contains_key("confirm"), "{name} destructiva sin confirm");
+        }
+    }
+
+    #[test]
+    fn catalogo_pier_con_esquemas_estrictos() {
+        let tools = list_tools();
+        assert_eq!(tools.len(), 26);
+        for tool in &tools {
+            revisar_tool(tool);
+        }
+    }
+
+    #[test]
+    fn schema_de_encuentra_pier_y_rechaza_coolify() {
+        assert!(schema_de("pier_list_sites").is_some());
+        assert!(schema_de("coolify_list_sites").is_none());
+        assert!(schema_de("pier_no_existe").is_none());
+    }
 }
