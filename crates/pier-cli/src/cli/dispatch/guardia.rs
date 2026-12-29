@@ -147,6 +147,11 @@ pub fn es_dry_run(command: &Command) -> bool {
             apply,
             ..
         }) => *dry_run || !*apply,
+        Command::ComposeDeploy(crate::cli::ComposeDeployArgs {
+            dry_run,
+            print_script,
+            ..
+        }) => *dry_run || *print_script,
         _ => false,
     }
 }
@@ -190,6 +195,7 @@ pub fn nombre(command: &Command) -> &'static str {
         Command::LightBackup(_) => "light-backup",
         Command::LightRestore(_) => "light-restore",
         Command::LightSite(_) => "light-site",
+        Command::ComposeDeploy(_) => "compose-deploy",
         Command::UninstallCoolify(_) => "uninstall-coolify",
         Command::PurgeDockerHost(_) => "purge-docker-host",
         Command::WpSecurity(_) => "wp-security",
@@ -392,5 +398,44 @@ mod tests {
         });
         assert_eq!(nombre(&plan_cmd), "plan");
         assert_eq!(clase(&plan_cmd), Clase::Lectura);
+    }
+
+    fn compose_deploy(dry_run: bool, print_script: bool) -> Command {
+        Command::ComposeDeploy(crate::cli::ComposeDeployArgs {
+            target: "default".into(),
+            site: "blog".into(),
+            domain: "blog.ejemplo.test".into(),
+            image: "app:1.0.0".into(),
+            container_port: 8080,
+            health_path: "/salud".into(),
+            env: vec!["APP_ENV=produccion".into()],
+            env_file: None,
+            dry_run,
+            print_script,
+        })
+    }
+
+    #[test]
+    fn compose_deploy_es_mutacion_salvo_dry_run_o_print_script() {
+        let real = compose_deploy(false, false);
+        assert_eq!(clase(&real), Clase::Mutacion);
+        assert_eq!(nombre(&real), "compose-deploy");
+        assert!(!es_dry_run(&real));
+        assert!(es_dry_run(&compose_deploy(true, false)));
+        assert!(es_dry_run(&compose_deploy(false, true)));
+        let args = argv(&[
+            "compose-deploy",
+            "--target",
+            "default",
+            "--site",
+            "blog",
+            "--domain",
+            "blog.ejemplo.test",
+            "--image",
+            "app:1.0.0",
+            "--dry-run",
+        ]);
+        assert!(verificar(Some(&compose_deploy(true, false)), &args, &Aprobacion::nueva(false, None)).is_ok());
+        assert!(verificar(Some(&real), &args, &Aprobacion::nueva(false, None)).is_err());
     }
 }

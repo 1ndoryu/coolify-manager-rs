@@ -36,6 +36,7 @@ pub(super) async fn dispatch_platform_ops(
         | Command::LightBackup(crate::cli::LightBackupArgs { .. })
         | Command::LightRestore(crate::cli::LightRestoreArgs { .. })
         | Command::LightSite(crate::cli::LightSiteArgs { .. })
+        | Command::ComposeDeploy(crate::cli::ComposeDeployArgs { .. })
         | Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs { .. })
         | Command::PurgeDockerHost(crate::cli::PurgeDockerHostArgs { .. })) => {
             coolify::dispatch_coolify_platform_ops(command, config_path, json).await

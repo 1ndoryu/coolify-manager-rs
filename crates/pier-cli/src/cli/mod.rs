@@ -183,6 +183,9 @@ pub enum Command {
     /// Ejecuta una accion sobre un sitio del runtime ligero
     LightSite(LightSiteArgs),
 
+    /// Deploy seguro en Docker Compose puro: blue-green, Caddy TLS, healthcheck y rollback (PR-010)
+    ComposeDeploy(ComposeDeployArgs),
+
     /// Desinstala Coolify de un target remoto
     UninstallCoolify(UninstallCoolifyArgs),
 

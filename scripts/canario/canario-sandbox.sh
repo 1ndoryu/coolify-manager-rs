@@ -3,10 +3,10 @@
 #
 # Corre en un Linux efimero aislado (Colab: `sentinela run --colab -- bash
 # scripts/canario/canario-sandbox.sh`), nunca contra la VPS de produccion.
-# Cubre: perfil cero-config en Linux + deploy + healthcheck + 2a ejecucion
-# idempotente + fallo inyectado con rollback automatico + limpieza.
-# Los pasos de deploy/healthcheck/idempotencia/rollback quedan PENDIENTES
-# mientras no existan los motores (PR-010 pier-compose, PR-011 pier-native).
+# Cubre: perfil cero-config en Linux + contrato JSON/guardrail/MCP + deploy
+# pier-compose (PR-010: azul/verde, healthcheck, idempotencia, rollback
+# automatico con shims de docker/caddy) + limpieza.
+# El deploy pier-native (PR-011) queda PENDIENTE hasta que exista su motor.
 #
 # Variables:
 #   PIER_BIN   ruta al binario a probar (si falta, busca en target/ y /content/target/)
@@ -439,12 +439,10 @@ else
 fi
 rm -rf "$CERO/config"
 
-# --- 4. Deploy + healthcheck + idempotencia + rollback ----------------------
-paso 4/6 "deploy + healthcheck + idempotencia + rollback"
-pendiente "deploy pier-compose + healthcheck (PR-010: motor aun no existe)"
-pendiente "deploy pier-native + proxy TLS (PR-011: motor aun no existe)"
-pendiente "2a ejecucion idempotente (PR-010/PR-011)"
-pendiente "fallo inyectado + rollback automatico (PR-010/PR-011)"
+# --- 4. Deploy pier-compose + healthcheck + idempotencia + rollback (PR-010) --
+paso 4/6 "deploy pier-compose + healthcheck + idempotencia + rollback"
+source "$(dirname "$0")/canario-compose.sh"
+e2e_pier_compose
 
 # --- 5. Limpieza ------------------------------------------------------------
 paso 5/6 "limpieza"

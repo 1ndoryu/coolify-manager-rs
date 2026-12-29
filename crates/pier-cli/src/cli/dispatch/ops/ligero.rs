@@ -96,6 +96,43 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             })
             .await
         }
+        Command::ComposeDeploy(args) => dispatch_compose_deploy(args, config_path, json).await,
         _ => Err(CoolifyError::Validation("grupo lightweight platform ops invalido".into())),
     }
+}
+
+async fn dispatch_compose_deploy(
+    args: crate::cli::ComposeDeployArgs,
+    config_path: &Path,
+    json: bool,
+) -> std::result::Result<(), CoolifyError> {
+    let crate::cli::ComposeDeployArgs {
+        target,
+        site,
+        domain,
+        image,
+        container_port,
+        health_path,
+        env,
+        env_file,
+        dry_run,
+        print_script,
+    } = args;
+    pier_coolify::commands::compose_deploy::execute(
+        &pier_coolify::commands::compose_deploy::ParamsComposeDeploy {
+            config_path,
+            target_name: &target,
+            site: &site,
+            domain: &domain,
+            image: &image,
+            container_port,
+            health_path: &health_path,
+            env: &env,
+            env_file: env_file.as_deref(),
+            dry_run,
+            print_script,
+            json,
+        },
+    )
+    .await
 }

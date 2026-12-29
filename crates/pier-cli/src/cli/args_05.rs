@@ -58,3 +58,46 @@ pub struct PlanArgs {
     #[arg(long, default_value_t = false)]
     pub dry_run: bool,
 }
+
+#[derive(Args)]
+pub struct ComposeDeployArgs {
+    /// Target definido en settings.json
+    #[arg(long)]
+    pub target: String,
+
+    /// Nombre del sitio (directorio bajo /srv/hosting)
+    #[arg(long)]
+    pub site: String,
+
+    /// Dominio publico servido por Caddy (TLS automatico)
+    #[arg(long)]
+    pub domain: String,
+
+    /// Imagen OCI fijada: tag distinto de latest o @sha256:<64 hex>
+    #[arg(long)]
+    pub image: String,
+
+    /// Puerto HTTP interno del contenedor
+    #[arg(long, default_value_t = 80)]
+    pub container_port: u16,
+
+    /// Ruta HTTP del healthcheck
+    #[arg(long, default_value = "/")]
+    pub health_path: String,
+
+    /// Variable de entorno CLAVE=VALOR (repetible; gana sobre --env-file)
+    #[arg(long = "env", value_name = "CLAVE=VALOR")]
+    pub env: Vec<String>,
+
+    /// Archivo local .env con lineas CLAVE=VALOR
+    #[arg(long)]
+    pub env_file: Option<PathBuf>,
+
+    /// Calcula el plan verificable sin tocar el host
+    #[arg(long, default_value_t = false)]
+    pub dry_run: bool,
+
+    /// Imprime el script remoto determinista (auditoria/sandbox) sin ejecutarlo
+    #[arg(long, default_value_t = false)]
+    pub print_script: bool,
+}

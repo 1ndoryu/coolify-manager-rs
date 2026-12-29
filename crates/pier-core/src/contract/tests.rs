@@ -236,3 +236,26 @@ fn confirmacion_tipada_exige_objetivo_exacto() {
     assert!(matches!(error, CoolifyError::Blocked(_)));
     assert!(error.to_string().contains("--confirm default"));
 }
+
+#[test]
+fn plan_from_actions_ordena_y_hashea_acciones() {
+    let accion = |id: &str, mutates: bool| PlanAction {
+        id: id.to_string(),
+        kind: "compose".to_string(),
+        target: "blog".to_string(),
+        runtime: Some("compose".to_string()),
+        server: Some("default".to_string()),
+        domain: Some("blog.ejemplo.test".to_string()),
+        mutates,
+        description: format!("accion {id}"),
+    };
+    let plan = Plan::from_actions(None, vec![accion("b", true), accion("a", false)]);
+    assert_eq!(plan.actions[0].id, "a");
+    assert_eq!(plan.actions[1].id, "b");
+    assert_eq!(plan.changes, 1);
+    assert_eq!(plan.plan_hash.len(), 64);
+    let mismo = Plan::from_actions(None, vec![accion("a", false), accion("b", true)]);
+    assert_eq!(plan.plan_hash, mismo.plan_hash);
+    let otro = Plan::from_actions(None, vec![accion("a", false), accion("b", false)]);
+    assert_ne!(plan.plan_hash, otro.plan_hash);
+}

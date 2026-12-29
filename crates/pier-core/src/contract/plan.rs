@@ -106,6 +106,15 @@ impl Plan {
         Self::build(Some(manifest_name.to_string()), actions)
     }
 
+    /// Construye un plan a partir de acciones explicitas (ordenadas por `id`).
+    ///
+    /// Lo usan los motores que no derivan de `pier.toml` (por ejemplo
+    /// `pier-compose`, PR-010) pero comparten el contrato de plan verificable.
+    pub fn from_actions(manifest: Option<String>, mut actions: Vec<PlanAction>) -> Self {
+        actions.sort_by(|a, b| a.id.cmp(&b.id));
+        Self::build(manifest, actions)
+    }
+
     fn build(manifest: Option<String>, actions: Vec<PlanAction>) -> Self {
         let changes = actions.iter().filter(|action| action.mutates).count();
         let plan_hash = hash_acciones(&actions);

@@ -47,6 +47,8 @@ pub mod inventory_light;
 pub mod light_backup;
 #[path = "respaldos/light_restore.rs"]
 pub mod light_restore;
+#[path = "plataforma/compose_deploy.rs"]
+pub mod compose_deploy;
 #[path = "plataforma/light_site.rs"]
 pub mod light_site;
 pub mod list_sites;

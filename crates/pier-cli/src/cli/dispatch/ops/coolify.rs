@@ -53,7 +53,8 @@ pub(super) async fn dispatch_coolify_platform_ops(
         | Command::InventoryLight(crate::cli::InventoryLightArgs { .. })
         | Command::LightBackup(crate::cli::LightBackupArgs { .. })
         | Command::LightRestore(crate::cli::LightRestoreArgs { .. })
-        | Command::LightSite(crate::cli::LightSiteArgs { .. })) => {
+        | Command::LightSite(crate::cli::LightSiteArgs { .. })
+        | Command::ComposeDeploy(crate::cli::ComposeDeployArgs { .. })) => {
             ligero::dispatch_lightweight_platform_ops(command, config_path, json).await
         }
         Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs {
