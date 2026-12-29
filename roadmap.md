@@ -28,20 +28,18 @@
 
 ## Siguiente bloque
 
-- **Siguiente vuelta `V7` (`PR-011`):** continuar el núcleo operativo (`motores-y-migracion`) con `pier-native` (deploy seguro bare-metal `systemd`). Tras `PR-010` (cerrado en `V6`), mantener el **Hito de contraste `H1`** con sandbox real e investigación (`Kamal`/`Caddy`/`systemd`) en la planificación de `PR-017`. En vueltas cortas, usar tests filtrados (`sentinela cargo test <filtro>`), nunca suite completa.
+- **Siguiente vuelta `V8` (`PR-012`):** continuar el núcleo operativo (`motores-y-migracion`) con `pier-migrate` (migración transaccional `Coolify ↔ Pier` y `Contenedor ↔ Nativo`). Tras `PR-011` (cerrado en `V7`), mantener el **Hito de contraste `H1`** con sandbox real e investigación (`Kamal`/`Caddy`/`systemd`) en la planificación de `PR-017`. En vueltas cortas, usar tests filtrados (`sentinela cargo test <filtro>`), nunca suite completa.
 
 ## Pendientes
 
-- [ ] `PR-011` — **Motor `pier-native`: deploy seguro fuera de contenedor (bare-metal `systemd`).** Provisión de usuario aislado, releases inmutables con symlink `current` atómico, unidad `systemd` endurecida, proxy TLS, healthcheck y rollback instantáneo. Hecho con E2E verde en sandbox.
-  · prioridad: alta · eje: motores-y-migracion · fase: P3
 - [ ] `PR-012` — **Motor `pier-migrate`: migración transaccional `Coolify ↔ Pier` y `Contenedor ↔ Nativo`.** Inspección de stack origen, generación de `pier.toml` + plan diff, copia consistente de BD/archivos, arranque paralelo verificado, corte DNS y rollback inmediato. Hecho con E2E de migración íntegra en sandbox.
-  · prioridad: alta · eje: motores-y-migracion · fase: P3 · depende-de: PR-011
+  · prioridad: alta · eje: motores-y-migracion · fase: P3
 - [ ] `PR-013` — **Modelo multi-cliente / multi-tenant para hosting VPS.** Aislamiento por cliente (usuarios Linux dedicados, redes Docker aisladas, cuotas CPU/RAM/disco, backups segregados y auditoría por tenant). Hecho con prueba `S4 = 0` accesos cruzados entre 2 tenants en sandbox.
-  · prioridad: alta · eje: seguridad-y-hosting · fase: P4 · depende-de: PR-011
+  · prioridad: alta · eje: seguridad-y-hosting · fase: P4
 - [ ] `PR-014` — **Unificar hardening VPS, auditoría de seguridad/proyectos y mantenimiento.** Consolidar `audit*`, `harden-ssh`, `enforce-host-security`, `optimize-host`, `maintain-host`, `schedule-maintenance` y `tailscale` en `pier-host` con salida JSON y test unitario pendiente de `sample_sites_for_target`. Hecho en sandbox.
   · prioridad: media · eje: seguridad-y-hosting · fase: P4
 - [ ] `PR-015` — **Generalizar backups multi-destino, DNS, proveedores, failover y alertas SMTP.** Desacoplar `backup`/`restore`/`archivar` (SSH/rsync, Drive, S3), `cloudflare_api`, `contabo_api`, `failover` y `lettre` para los 3 runtimes con `sha256` y prueba de restore. Hecho con E2E en sandbox.
-  · prioridad: media · eje: seguridad-y-hosting · fase: P4 · depende-de: PR-011
+  · prioridad: media · eje: seguridad-y-hosting · fase: P4
 - [ ] `PR-016` — **Optimizar rendimiento, concurrencia SSH/Bollard y fiabilidad ante cortes.** Perfilar `L1..L7` (multiplexación `russh`, streaming, timeouts, lock remoto `PIER_LOCK`, idempotencia `S2` y tamaño binario `S5`). Hecho con todas las metas `L1..L7` y `S2`/`S3`/`S5` en verde en `bench-v1`.
   · prioridad: media · eje: rendimiento-y-estabilidad · fase: P4 · depende-de: PR-012
 - [ ] `PR-017` — **Hito de contraste y comparativa pública honesta (`C1..C5`).** Ejecutar `bench-v1` + `bench-competidores` (`Kamal`, `Dokku`, `Coolify`, `Dokploy`, `Ansible+Caddy/systemd`) y publicar `docs/comparativa.md` con metodología, hardware, ganancias y límites.
