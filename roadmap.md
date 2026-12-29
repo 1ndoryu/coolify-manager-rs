@@ -28,11 +28,9 @@
 
 ## Siguiente bloque
 
-- **Siguiente vuelta `V9` (`PR-013`):** continuar el núcleo operativo (`seguridad-y-hosting`) con el modelo multi-cliente / multi-tenant para hosting VPS (usuarios Linux dedicados, redes Docker aisladas, cuotas CPU/RAM/disco, backups segregados y auditoría por tenant; prueba `S4 = 0`). Tras `PR-012` (cerrado en `V8`), mantener el **Hito de contraste `H1`** con sandbox real e investigación (`Kamal`/`Caddy`/`systemd`) en la planificación de `PR-017`. En vueltas cortas, usar tests filtrados (`sentinela cargo test <filtro>`), nunca suite completa.
+- **Siguiente vuelta `V10` (`PR-014`):** unificar hardening VPS, auditoria de seguridad/proyectos y mantenimiento (`audit*`, `harden-ssh`, `enforce-host-security`, `optimize-host`, `maintain-host`, `schedule-maintenance`) sobre `pier-host` (prioridad media, fase P4; `PR-013` multi-tenant cerrado con `S4 = 0` cruces en sandbox).
 ## Pendientes
 
-- [ ] `PR-013` — **Modelo multi-cliente / multi-tenant para hosting VPS.** Aislamiento por cliente (usuarios Linux dedicados, redes Docker aisladas, cuotas CPU/RAM/disco, backups segregados y auditoría por tenant). Hecho con prueba `S4 = 0` accesos cruzados entre 2 tenants en sandbox.
-  · prioridad: alta · eje: seguridad-y-hosting · fase: P4
 - [ ] `PR-014` — **Unificar hardening VPS, auditoría de seguridad/proyectos y mantenimiento.** Consolidar `audit*`, `harden-ssh`, `enforce-host-security`, `optimize-host`, `maintain-host`, `schedule-maintenance` y `tailscale` en `pier-host` con salida JSON y test unitario pendiente de `sample_sites_for_target`. Hecho en sandbox.
   · prioridad: media · eje: seguridad-y-hosting · fase: P4
 - [ ] `PR-015` — **Generalizar backups multi-destino, DNS, proveedores, failover y alertas SMTP.** Desacoplar `backup`/`restore`/`archivar` (SSH/rsync, Drive, S3), `cloudflare_api`, `contabo_api`, `failover` y `lettre` para los 3 runtimes con `sha256` y prueba de restore. Hecho con E2E en sandbox.
