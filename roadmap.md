@@ -40,7 +40,7 @@
   · prioridad: media · eje: seguridad-y-hosting · fase: P4
 - [ ] `PR-015` — **Generalizar backups multi-destino, DNS, proveedores, failover y alertas SMTP.** Desacoplar `backup`/`restore`/`archivar` (SSH/rsync, Drive, S3), `cloudflare_api`, `contabo_api`, `failover` y `lettre` para los 3 runtimes con `sha256` y prueba de restore. Hecho con E2E en sandbox.
   · prioridad: media · eje: seguridad-y-hosting · fase: P4
-- [ ] `PR-016` — **Optimizar rendimiento, concurrencia SSH/Bollard y fiabilidad ante cortes.** Perfilar `L1..L7` (multiplexación `russh`, streaming, timeouts, lock remoto `PIER_LOCK`, idempotencia `S2` y tamaño binario `S5`). Hecho con todas las metas `L1..L7` y `S2`/`S3`/`S5` en verde en `bench-v1`.
+- [ ] `PR-016` — **Optimizar rendimiento, concurrencia SSH/Bollard y fiabilidad ante cortes.** Perfilar `L1..L7` (multiplexación `russh`, streaming, timeouts, lock remoto `PIER_LOCK`, idempotencia `S2` y tamaño binario `S5`), higiene de dependencias (`reqwest` con `default-features = false` + `rustls-tls`) y drenaje de peticiones antes de retirar el release anterior. Hecho con todas las metas `L1..L7` y `S2`/`S3`/`S5` en verde en `bench-v1`.
   · prioridad: media · eje: rendimiento-y-estabilidad · fase: P4 · depende-de: PR-012
 - [ ] `PR-017` — **Hito de contraste y comparativa pública honesta (`C1..C5`).** Ejecutar `bench-v1` + `bench-competidores` (`Kamal`, `Dokku`, `Coolify`, `Dokploy`, `Ansible+Caddy/systemd`) y publicar `docs/comparativa.md` con metodología, hardware, ganancias y límites.
   · prioridad: media · eje: competencia-y-open-source · fase: P5 · depende-de: PR-016
