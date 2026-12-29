@@ -51,7 +51,7 @@ pub mod light_restore;
 pub mod compose_deploy;
 #[path = "plataforma/native_deploy.rs"]
 pub mod native_deploy;
-#[path = "plataforma/migrate_stack.rs"]
+#[path = "migracion/migrate_stack.rs"]
 pub mod migrate_stack;
 #[path = "plataforma/light_site.rs"]
 pub mod light_site;
