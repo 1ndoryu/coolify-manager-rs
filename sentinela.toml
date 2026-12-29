@@ -72,3 +72,18 @@ regla = "block-en-async-rs"
 motivo = "deuda heredada del monolito movida tal cual en PR-005 (std::fs/std::process en async); se migra a tokio/spawn_blocking en el eje de rendimiento (PR-016)"
 duenio = "Wan"
 hasta = "2027-03-31"
+
+# Documentacion local del protocolo en repo privado (SG-193/SG-210a): el roadmap y el plan historico de seguridad siguen rastreados hasta que la usuaria autorice su retiro.
+[[excepcion]]
+ruta = "roadmap.md"
+regla = "carpeta-agente"
+motivo = "repo privado; roadmap rastreado hasta que la usuaria autorice su retiro con force-push"
+duenio = "Wan"
+hasta = "2027-03-31"
+
+[[excepcion]]
+ruta = "Agente/planes/plan-optimizacion-seguridad-vps-portable-2026-05-24.md"
+regla = "md-largo"
+motivo = "plan historico de seguridad VPS pendiente de ventana de la usuaria; se compacta al archivarlo en completados"
+duenio = "Wan"
+hasta = "2027-03-31"
