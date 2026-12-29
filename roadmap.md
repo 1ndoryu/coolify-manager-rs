@@ -28,7 +28,7 @@
 
 ## Siguiente bloque
 
-- `PR-010` — Motor `pier-compose`: deploy seguro en Docker Compose puro sin Coolify como siguiente paso de `P3`.
+- **Siguiente vuelta `V6` (`PR-010`):** rotar obligatoriamente al núcleo operativo (`motores-y-migracion`) con `pier-compose` (deploy seguro en Docker Compose puro). Tras `PR-009` (cerrado en `V5`), planificar el **Hito de contraste `H1`** con sandbox real e investigación (`Kamal`/`Caddy`/`systemd`). En vueltas cortas, usar tests filtrados (`sentinela cargo test <filtro>`), nunca suite completa.
 
 ## Pendientes
 
@@ -61,6 +61,5 @@
 ## Planes activos
 
 - `Agente/planes/plan-transformacion-pier-2026-12-28.md` — `PR-001`..`PR-019` — Plan maestro de transformación a **Pier v1.0** (P0..P5 con checklists y matriz de alcance).
-- `Agente/planes/plan-purge-docker-host-confirmacion-2026-10-20.md` — `PR-008` — Confirmación tipada en `purge-docker-host`.
 - `Agente/planes/plan-optimizacion-seguridad-vps-portable-2026-05-24.md` — `PR-014` — Optimización y seguridad portable de VPS (2 E2E en ventana de usuaria + 1 test unitario).
 - Bitácora en [`Agente/documentacion/bucle-pier-2026-12-28.md`](Agente/documentacion/bucle-pier-2026-12-28.md) e investigación en [`Agente/documentacion/investigacion/README.md`](Agente/documentacion/investigacion/README.md).
