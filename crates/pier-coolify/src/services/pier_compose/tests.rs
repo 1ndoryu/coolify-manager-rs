@@ -131,6 +131,29 @@ fn plantillas_generan_compose_env_y_caddy() {
     assert!(caddy.contains("X-Content-Type-Options nosniff"));
 }
 
+#[test]
+fn data_mount_anade_volumen_al_compose_y_entra_en_el_release_id() {
+    let base = spec();
+    let con_datos = base.clone().con_data_mount(Some("/data")).unwrap();
+    let compose = build_compose_yaml(&con_datos, "abc123def456");
+    assert!(
+        compose.contains("    volumes:\n      - /srv/hosting/blog/data:/data\n"),
+        "{compose}"
+    );
+    assert!(!build_compose_yaml(&base, "abc123def456").contains("volumes:"));
+    assert_ne!(release_id(&base), release_id(&con_datos));
+    assert_eq!(release_id(&con_datos), release_id(&base.clone().con_data_mount(Some("/data")).unwrap()));
+    assert!(base.clone().con_data_mount(Some("data")).is_err());
+    assert!(base.clone().con_data_mount(Some("/data/../etc")).is_err());
+    assert!(base.clone().con_data_mount(Some("/")).is_err());
+    let id = release_id(&con_datos);
+    let script = build_deploy_script(&con_datos, &id);
+    assert!(script.contains("mkdir -p \"$release_dir\" \"$site_root/data\""));
+    let embebido = blob_de(&script, "> \"$release_dir/compose.yml\"");
+    assert!(embebido.contains("/srv/hosting/blog/data:/data"), "{embebido}");
+    assert!(script.contains("s#/srv/hosting/#$root/srv/hosting/#g"));
+}
+
 fn blob_de(script: &str, marca: &str) -> String {
     let linea = script
         .lines()

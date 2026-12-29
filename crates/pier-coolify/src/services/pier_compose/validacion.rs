@@ -176,6 +176,24 @@ pub fn validar_health_path(path: &str) -> Result<String, CoolifyError> {
     Ok(path.to_string())
 }
 
+/// Valida el destino del volumen `data/` dentro del contenedor (ruta absoluta simple).
+pub fn validar_data_mount(mount: &str) -> Result<String, CoolifyError> {
+    let mount = mount.trim();
+    let valido = mount.starts_with('/')
+        && mount.len() > 1
+        && mount.len() <= 128
+        && !mount.contains("..")
+        && mount
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'.' | b'~' | b'-'));
+    if !valido {
+        return Err(CoolifyError::Validation(format!(
+            "data_mount invalido '{mount}': ruta absoluta dentro del contenedor sin '..' ([A-Za-z0-9/_.~-])"
+        )));
+    }
+    Ok(mount.to_string())
+}
+
 /// Valida el puerto interno del contenedor.
 pub fn validar_container_port(port: u16) -> Result<u16, CoolifyError> {
     if port == 0 {
@@ -289,7 +307,7 @@ pub fn release_id(spec: &ComposeDeploySpec) -> String {
         .map(|(clave, valor)| format!("{clave}={valor}"))
         .collect();
     entorno.sort();
-    let partes = vec![
+    let mut partes = vec![
         RELEASE_VERSION.to_string(),
         spec.image.clone(),
         spec.fqdn.clone(),
@@ -297,6 +315,9 @@ pub fn release_id(spec: &ComposeDeploySpec) -> String {
         spec.health_path.clone(),
         entorno.join("\n"),
     ];
+    if let Some(mount) = &spec.data_mount {
+        partes.push(mount.clone());
+    }
     let completo = hash_plan(&partes);
     completo[..12].to_string()
 }
@@ -320,6 +341,16 @@ impl ComposeDeploySpec {
             container_port: validar_container_port(container_port)?,
             health_path: validar_health_path(health_path)?,
             env: parsear_env(env_items, env_file)?,
+            data_mount: None,
         })
+    }
+
+    /// Monta el directorio `data/` del sitio en `mount` dentro del contenedor.
+    pub fn con_data_mount(mut self, mount: Option<&str>) -> Result<Self, CoolifyError> {
+        self.data_mount = match mount {
+            Some(ruta) => Some(validar_data_mount(ruta)?),
+            None => None,
+        };
+        Ok(self)
     }
 }

@@ -189,6 +189,9 @@ pub enum Command {
     /// Deploy seguro fuera de contenedor: systemd endurecido, releases inmutables, proxy TLS y rollback (PR-011)
     NativeDeploy(NativeDeployArgs),
 
+    /// Migracion transaccional entre runtimes: Coolify/Contenedor/Nativo -> Compose o Nativo con corte y rollback (PR-012)
+    MigrateStack(MigrateStackArgs),
+
     /// Desinstala Coolify de un target remoto
     UninstallCoolify(UninstallCoolifyArgs),
 

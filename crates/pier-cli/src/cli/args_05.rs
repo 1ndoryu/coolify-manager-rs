@@ -144,3 +144,74 @@ pub struct NativeDeployArgs {
     #[arg(long, default_value_t = false)]
     pub print_script: bool,
 }
+
+#[derive(Args)]
+pub struct MigrateStackArgs {
+    /// Target definido en settings.json
+    #[arg(long)]
+    pub target: String,
+
+    /// Nombre del sitio migrado (directorio bajo /srv/hosting o /srv/native)
+    #[arg(long)]
+    pub site: String,
+
+    /// Dominio publico servido por Caddy (TLS automatico)
+    #[arg(long)]
+    pub domain: String,
+
+    /// Runtime del stack origen: coolify, contenedor o nativo
+    #[arg(long = "from")]
+    pub from: String,
+
+    /// Runtime destino de Pier: compose o nativo
+    #[arg(long = "to")]
+    pub to: String,
+
+    /// Contenedor origen (por defecto, el nombre del sitio); no aplica al origen nativo
+    #[arg(long)]
+    pub source: Option<String>,
+
+    /// Imagen OCI fijada para el destino compose
+    #[arg(long)]
+    pub image: Option<String>,
+
+    /// Ruta local del binario a desplegar (obligatoria para destino nativo)
+    #[arg(long)]
+    pub artifact: Option<PathBuf>,
+
+    /// Nombre del binario dentro del release nativo (por defecto, el nombre del archivo)
+    #[arg(long)]
+    pub binary: Option<String>,
+
+    /// Puerto HTTP interno del contenedor destino (compose)
+    #[arg(long, default_value_t = 80)]
+    pub container_port: u16,
+
+    /// Ruta HTTP del healthcheck
+    #[arg(long, default_value = "/")]
+    pub health_path: String,
+
+    /// Variable de entorno CLAVE=VALOR del destino (repetible; gana sobre --env-file)
+    #[arg(long = "env", value_name = "CLAVE=VALOR")]
+    pub env: Vec<String>,
+
+    /// Archivo local .env con lineas CLAVE=VALOR del destino
+    #[arg(long)]
+    pub env_file: Option<PathBuf>,
+
+    /// IP literal a la que apuntar el corte DNS (sin ella solo se corta el proxy Caddy)
+    #[arg(long)]
+    pub dns_ip: Option<String>,
+
+    /// Imprime el pier.toml generado (secretos por referencia env:VAR) sin tocar el host
+    #[arg(long, default_value_t = false)]
+    pub print_manifest: bool,
+
+    /// Calcula el plan verificable sin tocar el host
+    #[arg(long, default_value_t = false)]
+    pub dry_run: bool,
+
+    /// Imprime el script remoto determinista (auditoria/sandbox) sin ejecutarlo
+    #[arg(long, default_value_t = false)]
+    pub print_script: bool,
+}

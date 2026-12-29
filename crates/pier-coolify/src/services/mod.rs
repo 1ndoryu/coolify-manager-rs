@@ -9,6 +9,7 @@ pub mod dns_manager;
 pub mod espera_arranque;
 pub mod lightweight_runtime_manager;
 pub mod pier_compose;
+pub mod pier_migrate;
 pub mod pier_native;
 pub mod pre_deploy_safety;
 #[path = "gestores/migration_manager.rs"]

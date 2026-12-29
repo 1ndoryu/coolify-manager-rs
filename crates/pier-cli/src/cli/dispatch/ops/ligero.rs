@@ -98,6 +98,7 @@ pub(super) async fn dispatch_lightweight_platform_ops(
         }
         Command::ComposeDeploy(args) => dispatch_compose_deploy(args, config_path, json).await,
         Command::NativeDeploy(args) => dispatch_native_deploy(args, config_path, json).await,
+        Command::MigrateStack(args) => dispatch_migrate_stack(args, config_path, json).await,
         _ => Err(CoolifyError::Validation("grupo lightweight platform ops invalido".into())),
     }
 }
@@ -166,6 +167,56 @@ async fn dispatch_native_deploy(
             health_path: &health_path,
             env: &env,
             env_file: env_file.as_deref(),
+            dry_run,
+            print_script,
+            json,
+        },
+    )
+    .await
+}
+
+async fn dispatch_migrate_stack(
+    args: crate::cli::MigrateStackArgs,
+    config_path: &Path,
+    json: bool,
+) -> std::result::Result<(), CoolifyError> {
+    let crate::cli::MigrateStackArgs {
+        target,
+        site,
+        domain,
+        from,
+        to,
+        source,
+        image,
+        artifact,
+        binary,
+        container_port,
+        health_path,
+        env,
+        env_file,
+        dns_ip,
+        print_manifest,
+        dry_run,
+        print_script,
+    } = args;
+    pier_coolify::commands::migrate_stack::execute(
+        &pier_coolify::commands::migrate_stack::ParamsMigrateStack {
+            config_path,
+            target_name: &target,
+            site: &site,
+            domain: &domain,
+            from: &from,
+            to: &to,
+            source: source.as_deref(),
+            image: image.as_deref(),
+            artifact: artifact.as_deref(),
+            binary: binary.as_deref(),
+            container_port,
+            health_path: &health_path,
+            env: &env,
+            env_file: env_file.as_deref(),
+            dns_ip: dns_ip.as_deref(),
+            print_manifest,
             dry_run,
             print_script,
             json,

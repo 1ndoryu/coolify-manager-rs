@@ -25,8 +25,15 @@ fn b64(value: &str) -> String {
 
 /// Compose del release: imagen fijada, env_file 0600, puerto local y healthcheck.
 pub fn build_compose_yaml(spec: &ComposeDeploySpec, release_id: &str) -> String {
+    let volumenes = match &spec.data_mount {
+        Some(mount) => format!(
+            "    volumes:\n      - /srv/hosting/{site}/data:{mount}\n",
+            site = spec.site
+        ),
+        None => String::new(),
+    };
     format!(
-        "services:\n  app:\n    image: {image}\n    restart: unless-stopped\n    env_file:\n      - .env\n    ports:\n      - '127.0.0.1:{MARCA_PUERTO}:{port}'\n    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q -O /dev/null http://127.0.0.1:{port}{path} || curl -fsS -o /dev/null http://127.0.0.1:{port}{path} || exit 1\"]\n      interval: 5s\n      timeout: 3s\n      retries: 5\n      start_period: 5s\n    labels:\n      pier.site: \"{site}\"\n      pier.release: \"{release}\"\n",
+        "services:\n  app:\n    image: {image}\n    restart: unless-stopped\n    env_file:\n      - .env\n    ports:\n      - '127.0.0.1:{MARCA_PUERTO}:{port}'\n{volumenes}    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q -O /dev/null http://127.0.0.1:{port}{path} || curl -fsS -o /dev/null http://127.0.0.1:{port}{path} || exit 1\"]\n      interval: 5s\n      timeout: 3s\n      retries: 5\n      start_period: 5s\n    labels:\n      pier.site: \"{site}\"\n      pier.release: \"{release}\"\n",
         image = spec.image,
         port = spec.container_port,
         path = spec.health_path,
@@ -99,7 +106,7 @@ fn lineas_cabecera(spec: &ComposeDeploySpec, release_id: &str) -> Vec<String> {
         "  fi".to_string(),
         "}".to_string(),
         "emitir() { printf '%s=%s\\n' \"$1\" \"$2\"; }".to_string(),
-        "mkdir -p \"$release_dir\" \"$root/etc/caddy/sites-available\" \"$root/etc/caddy/sites-enabled\"".to_string(),
+        "mkdir -p \"$release_dir\" \"$site_root/data\" \"$root/etc/caddy/sites-available\" \"$root/etc/caddy/sites-enabled\"".to_string(),
     ]
 }
 
@@ -158,7 +165,7 @@ fn lineas_escritura(spec: &ComposeDeploySpec, release_id: &str) -> Vec<String> {
         "  rm -f \"$caddy_backup\"".to_string(),
         "fi".to_string(),
         format!(
-            "printf '%s' {} | base64 -d | sed \"s/{MARCA_PUERTO}/$port/g\" > \"$release_dir/compose.yml\"",
+            "printf '%s' {} | base64 -d | sed \"s/{MARCA_PUERTO}/$port/g; s#/srv/hosting/#$root/srv/hosting/#g\" > \"$release_dir/compose.yml\"",
             sh_quote(&b64(&compose))
         ),
         format!(

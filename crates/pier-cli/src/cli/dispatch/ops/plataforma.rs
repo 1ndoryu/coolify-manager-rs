@@ -38,6 +38,7 @@ pub(super) async fn dispatch_platform_ops(
         | Command::LightSite(crate::cli::LightSiteArgs { .. })
         | Command::ComposeDeploy(crate::cli::ComposeDeployArgs { .. })
         | Command::NativeDeploy(crate::cli::NativeDeployArgs { .. })
+        | Command::MigrateStack(crate::cli::MigrateStackArgs { .. })
         | Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs { .. })
         | Command::PurgeDockerHost(crate::cli::PurgeDockerHostArgs { .. })) => {
             coolify::dispatch_coolify_platform_ops(command, config_path, json).await

@@ -22,6 +22,8 @@ pub struct ComposeDeploySpec {
     pub health_path: String,
     /// Variables de entorno ordenadas por clave (nunca se imprimen valores).
     pub env: Vec<(String, String)>,
+    /// Montaje del directorio `data/` del sitio dentro del contenedor (p. ej. `/data`).
+    pub data_mount: Option<String>,
 }
 
 /// Resultado parseado del script remoto (`CLAVE=valor` por linea).
