@@ -247,15 +247,11 @@ backup_mariadb() {
   local tmp_file
   tmp_file=$(mktemp /tmp/backup-XXXXXX.sql.gz)
 
-  local dump_cmd
-  if [[ -n "$db_pass" ]]; then
-    dump_cmd="mariadb-dump -u '${db_user}' -p'${db_pass}' --single-transaction --routines --triggers '${db_name}'"
-  else
-    dump_cmd="mariadb-dump -u '${db_user}' --single-transaction --routines --triggers '${db_name}'"
-  fi
+  local dump_script
+  dump_script='if [ -n "$2" ]; then exec mariadb-dump -u "$1" -p"$2" --single-transaction --routines --triggers "$3"; else exec mariadb-dump -u "$1" --single-transaction --routines --triggers "$3"; fi'
 
-  if ! docker exec "$container" sh -c "$dump_cmd" | gzip > "$tmp_file" 2>/dev/null; then
-    log "FAILED | ${container} | mariadb-dump failed"
+  if ! docker exec "$container" sh -c "$dump_script" _ "$db_user" "$db_pass" "$db_name" | gzip > "$tmp_file" 2>/dev/null; then
+    log "FAILED | $container | mariadb-dump failed"
     rm -f "$tmp_file"
     return 1
   fi

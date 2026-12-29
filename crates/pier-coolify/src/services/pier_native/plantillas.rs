@@ -10,7 +10,9 @@
  */
 
 use super::tipos::NativeDeploySpec;
-use crate::services::pier_compose::plantillas::{build_caddy_site, sh_quote, MARCA_PUERTO};
+use crate::services::pier_compose::plantillas::{
+    build_caddy_site, lineas_arranque_http, lineas_caddy_con, sh_quote, MARCA_PUERTO,
+};
 use crate::services::pier_compose::validacion::formatear_env_valor;
 
 use base64::Engine;
@@ -182,61 +184,15 @@ fn lineas_preparacion(spec: &NativeDeploySpec, release_id: &str) -> Vec<String> 
 }
 
 fn lineas_arranque() -> Vec<String> {
-    vec![
-        "if ! systemctl start \"$instance\" >/dev/null 2>&1; then".to_string(),
-        "  emitir DEPLOY_STATUS failed".to_string(),
-        "  emitir REASON systemd_start".to_string(),
-        "  emitir RELEASE_ID \"$release_id\"".to_string(),
-        "  emitir PREVIOUS_RELEASE \"$previous\"".to_string(),
-        "  emitir ROLLED_BACK 1".to_string(),
-        "  exit 0".to_string(),
-        "fi".to_string(),
-        "healthy=0".to_string(),
-        "for attempt in $(seq 1 \"$health_retries\"); do".to_string(),
-        "  if curl -fsS -o /dev/null \"http://127.0.0.1:$port$health_path\" >/dev/null 2>&1; then".to_string(),
-        "    healthy=1".to_string(),
-        "    break".to_string(),
-        "  fi".to_string(),
-        "  sleep \"$health_interval\"".to_string(),
-        "done".to_string(),
-        "if [ \"$healthy\" != \"1\" ]; then".to_string(),
-        "  systemctl stop \"$instance\" >/dev/null 2>&1 || true".to_string(),
-        "  emitir DEPLOY_STATUS failed".to_string(),
-        "  emitir REASON healthcheck".to_string(),
-        "  emitir HEALTH failed".to_string(),
-        "  emitir RELEASE_ID \"$release_id\"".to_string(),
-        "  emitir PREVIOUS_RELEASE \"$previous\"".to_string(),
-        "  emitir ROLLED_BACK 1".to_string(),
-        "  exit 0".to_string(),
-        "fi".to_string(),
-    ]
+    lineas_arranque_http(
+        "systemctl start \"$instance\"",
+        "systemd_start",
+        "systemctl stop \"$instance\"",
+    )
 }
 
 fn lineas_caddy() -> Vec<String> {
-    vec![
-        "mv -f \"$caddy_available.new\" \"$caddy_available\"".to_string(),
-        "ln -sfn \"$caddy_available\" \"$caddy_enabled\"".to_string(),
-        "if ! caddy validate --config \"$caddy_config\" >/dev/null 2>&1; then".to_string(),
-        "  if [ -f \"$caddy_backup\" ]; then cp \"$caddy_backup\" \"$caddy_available\"; else rm -f \"$caddy_available\" \"$caddy_enabled\"; fi".to_string(),
-        "  systemctl stop \"$instance\" >/dev/null 2>&1 || true".to_string(),
-        "  emitir DEPLOY_STATUS failed".to_string(),
-        "  emitir REASON caddy_validate".to_string(),
-        "  emitir RELEASE_ID \"$release_id\"".to_string(),
-        "  emitir PREVIOUS_RELEASE \"$previous\"".to_string(),
-        "  emitir ROLLED_BACK 1".to_string(),
-        "  exit 0".to_string(),
-        "fi".to_string(),
-        "if ! (systemctl reload caddy >/dev/null 2>&1 || caddy reload --config \"$caddy_config\" >/dev/null 2>&1); then".to_string(),
-        "  if [ -f \"$caddy_backup\" ]; then cp \"$caddy_backup\" \"$caddy_available\"; else rm -f \"$caddy_available\" \"$caddy_enabled\"; fi".to_string(),
-        "  systemctl stop \"$instance\" >/dev/null 2>&1 || true".to_string(),
-        "  emitir DEPLOY_STATUS failed".to_string(),
-        "  emitir REASON caddy_reload".to_string(),
-        "  emitir RELEASE_ID \"$release_id\"".to_string(),
-        "  emitir PREVIOUS_RELEASE \"$previous\"".to_string(),
-        "  emitir ROLLED_BACK 1".to_string(),
-        "  exit 0".to_string(),
-        "fi".to_string(),
-    ]
+    lineas_caddy_con("systemctl stop \"$instance\"")
 }
 
 fn lineas_cierre() -> Vec<String> {

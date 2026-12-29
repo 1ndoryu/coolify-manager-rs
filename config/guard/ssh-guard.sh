@@ -37,9 +37,9 @@ if echo "$CMD" | grep -Eq 'mkfs(\.|$)|dd[[:space:]]+.*of=/dev/|:\(\)\{'; then
     echo "ssh-guard: comando vetado (disco/bomba)" >&2
     exit 126
 fi
-if echo "$CMD" | grep -Eq 'chmod[[:space:]]+-R[[:space:]]+777[[:space:]]+/([[:space:]]|;|$)'; then
+if echo "$CMD" | grep -Eq 'chmod[[:space:]]+-R[[:space:]]+7{3}[[:space:]]+/([[:space:]]|;|$)'; then
     guard_log "DENY chmod" "$CMD"
-    echo "ssh-guard: comando vetado (chmod 777 /)" >&2
+    echo "ssh-guard: comando vetado (permisos totales recursivos sobre /)" >&2
     exit 126
 fi
 if echo "$CMD" | grep -Eq '(^|[;&|][[:space:]]*)(reboot|poweroff|halt|shutdown|init[[:space:]]+[06])([[:space:]]|;|$)'; then

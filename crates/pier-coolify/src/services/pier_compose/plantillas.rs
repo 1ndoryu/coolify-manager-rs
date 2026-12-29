@@ -178,11 +178,16 @@ fn lineas_escritura(spec: &ComposeDeploySpec, release_id: &str) -> Vec<String> {
     ]
 }
 
-fn lineas_arranque() -> Vec<String> {
+/// Lineas de arranque + healthcheck HTTP con reintentos (`arrancar`/`detener` son del runtime).
+pub(crate) fn lineas_arranque_http(
+    arrancar: &str,
+    reason_arranque: &str,
+    detener: &str,
+) -> Vec<String> {
     vec![
-        "if ! compose -p \"${site}-${release_id}\" -f \"$release_dir/compose.yml\" up -d >/dev/null 2>&1; then".to_string(),
+        format!("if ! {arrancar} >/dev/null 2>&1; then"),
         "  emitir DEPLOY_STATUS failed".to_string(),
-        "  emitir REASON compose_up".to_string(),
+        format!("  emitir REASON {reason_arranque}"),
         "  emitir RELEASE_ID \"$release_id\"".to_string(),
         "  emitir PREVIOUS_RELEASE \"$previous\"".to_string(),
         "  emitir ROLLED_BACK 1".to_string(),
@@ -197,7 +202,7 @@ fn lineas_arranque() -> Vec<String> {
         "  sleep \"$health_interval\"".to_string(),
         "done".to_string(),
         "if [ \"$healthy\" != \"1\" ]; then".to_string(),
-        "  compose -p \"${site}-${release_id}\" -f \"$release_dir/compose.yml\" down >/dev/null 2>&1 || true".to_string(),
+        format!("  {detener} >/dev/null 2>&1 || true"),
         "  emitir DEPLOY_STATUS failed".to_string(),
         "  emitir REASON healthcheck".to_string(),
         "  emitir HEALTH failed".to_string(),
@@ -209,13 +214,14 @@ fn lineas_arranque() -> Vec<String> {
     ]
 }
 
-fn lineas_caddy() -> Vec<String> {
+/// Lineas del proxy Caddy: swap + validate + reload con rollback (`detener` revierte el release).
+pub(crate) fn lineas_caddy_con(detener: &str) -> Vec<String> {
     vec![
         "mv -f \"$caddy_available.new\" \"$caddy_available\"".to_string(),
         "ln -sfn \"$caddy_available\" \"$caddy_enabled\"".to_string(),
         "if ! caddy validate --config \"$caddy_config\" >/dev/null 2>&1; then".to_string(),
         "  if [ -f \"$caddy_backup\" ]; then cp \"$caddy_backup\" \"$caddy_available\"; else rm -f \"$caddy_available\" \"$caddy_enabled\"; fi".to_string(),
-        "  compose -p \"${site}-${release_id}\" -f \"$release_dir/compose.yml\" down >/dev/null 2>&1 || true".to_string(),
+        format!("  {detener} >/dev/null 2>&1 || true"),
         "  emitir DEPLOY_STATUS failed".to_string(),
         "  emitir REASON caddy_validate".to_string(),
         "  emitir RELEASE_ID \"$release_id\"".to_string(),
@@ -225,7 +231,7 @@ fn lineas_caddy() -> Vec<String> {
         "fi".to_string(),
         "if ! (systemctl reload caddy >/dev/null 2>&1 || caddy reload --config \"$caddy_config\" >/dev/null 2>&1); then".to_string(),
         "  if [ -f \"$caddy_backup\" ]; then cp \"$caddy_backup\" \"$caddy_available\"; else rm -f \"$caddy_available\" \"$caddy_enabled\"; fi".to_string(),
-        "  compose -p \"${site}-${release_id}\" -f \"$release_dir/compose.yml\" down >/dev/null 2>&1 || true".to_string(),
+        format!("  {detener} >/dev/null 2>&1 || true"),
         "  emitir DEPLOY_STATUS failed".to_string(),
         "  emitir REASON caddy_reload".to_string(),
         "  emitir RELEASE_ID \"$release_id\"".to_string(),
@@ -234,6 +240,18 @@ fn lineas_caddy() -> Vec<String> {
         "  exit 0".to_string(),
         "fi".to_string(),
     ]
+}
+
+fn lineas_arranque() -> Vec<String> {
+    lineas_arranque_http(
+        "compose -p \"${site}-${release_id}\" -f \"$release_dir/compose.yml\" up -d",
+        "compose_up",
+        "compose -p \"${site}-${release_id}\" -f \"$release_dir/compose.yml\" down",
+    )
+}
+
+fn lineas_caddy() -> Vec<String> {
+    lineas_caddy_con("compose -p \"${site}-${release_id}\" -f \"$release_dir/compose.yml\" down")
 }
 
 fn lineas_cierre() -> Vec<String> {
