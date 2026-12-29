@@ -54,6 +54,14 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub json: bool,
 
+    /// Aprueba explicitamente un comando mutante o destructivo (guardrail PR-008)
+    #[arg(long, global = true)]
+    pub yes: bool,
+
+    /// Aprueba un comando mutante solo si el plan coincide con este hash (el que imprime --dry-run)
+    #[arg(long = "plan-hash", global = true)]
+    pub plan_hash: Option<String>,
+
     #[command(subcommand)]
     pub command: Option<Command>,
 }

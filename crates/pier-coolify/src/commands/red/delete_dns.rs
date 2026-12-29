@@ -11,6 +11,7 @@
  */
 
 use pier_core::config::Settings;
+use pier_core::contract::exigir_confirmacion;
 use pier_core::error::CoolifyError;
 use crate::services::dns_manager;
 
@@ -51,15 +52,9 @@ pub async fn run(config_path: &Path, args: &DeleteDnsArgs) -> Result<(), Coolify
     } else {
         format!("{}.{}", args.name.trim_end_matches('.'), args.zone)
     };
+    /* [PR-008] dry-run es lectura; borrar exige --confirm con el FQDN exacto. */
     if !args.dry_run {
-        match args.confirm.as_deref() {
-            Some(confirm) if confirm == fqdn => {}
-            _ => {
-                return Err(CoolifyError::Validation(format!(
-                    "Falta --confirm {fqdn} (o usar --dry-run para previsualizar sin borrar)."
-                )));
-            }
-        }
+        exigir_confirmacion("delete-dns", &fqdn, args.confirm.as_deref())?;
     }
 
     let report = dns_manager::delete_orphan_dns(

@@ -26,7 +26,11 @@ pub async fn async_main() -> i32 {
 
     let result = match is_mcp {
         true => mcp::server::run(&config_path).await.map(|()| ExitCode::Ok),
-        false => cli::run(cli).await,
+        false => {
+            /* [PR-008] argv crudo (sin argv[0]) para la huella del plan. */
+            let argv: Vec<String> = std::env::args().skip(1).collect();
+            cli::run(cli, argv).await
+        }
     };
 
     match result {

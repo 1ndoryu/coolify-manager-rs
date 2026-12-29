@@ -299,6 +299,9 @@ pub struct LightSiteArgs {
     #[arg(long, default_value_t = false)]
     pub delete_volumes: bool,
 
+    /// Confirmacion tipada: nombre exacto del sitio (exigida en action=delete)
+    #[arg(long)]
+    pub confirm: Option<String>,
 }
 
 #[derive(Args)]
@@ -310,6 +313,10 @@ pub struct UninstallCoolifyArgs {
     /// Elimina tambien /data/coolify y los volumenes persistentes
     #[arg(long, default_value_t = false)]
     pub purge_data: bool,
+
+    /// Confirmacion tipada: nombre exacto del target (exigida salvo --dry-run)
+    #[arg(long)]
+    pub confirm: Option<String>,
 
     /// Solo muestra lo que se haria sin tocar el host
     #[arg(long, default_value_t = false)]
@@ -325,6 +332,10 @@ pub struct PurgeDockerHostArgs {
     /// Limpia tambien volumenes, redes custom, imagenes y builder cache
     #[arg(long, default_value_t = false)]
     pub all_data: bool,
+
+    /// Confirmacion tipada: nombre exacto del target (exigida salvo --dry-run)
+    #[arg(long)]
+    pub confirm: Option<String>,
 
     /// Solo muestra lo que se haria sin tocar el host
     #[arg(long, default_value_t = false)]

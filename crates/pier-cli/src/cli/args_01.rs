@@ -186,9 +186,9 @@ pub struct DeleteSiteArgs {
     #[arg(short, long)]
     pub name: String,
 
-    /// Confirmación tipada: debe ser idéntica a --name
+    /// Confirmación tipada: debe ser idéntica a --name (exigida salvo --dry-run)
     #[arg(long)]
-    pub confirm: String,
+    pub confirm: Option<String>,
 
     /// Solo muestra lo que se haría sin tocar host ni API
     #[arg(long)]

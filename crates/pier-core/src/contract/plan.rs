@@ -137,7 +137,12 @@ impl Plan {
 
 fn hash_acciones(actions: &[PlanAction]) -> String {
     let canonico = serde_json::to_string(actions).unwrap_or_else(|_| "[]".to_string());
-    let resumen = digest::digest(&digest::SHA256, canonico.as_bytes());
+    sha256_hex(&canonico)
+}
+
+/// SHA-256 en hexadecimal minuscula de un texto (compartido con `guard`).
+pub(super) fn sha256_hex(texto: &str) -> String {
+    let resumen = digest::digest(&digest::SHA256, texto.as_bytes());
     let mut hex = String::with_capacity(resumen.as_ref().len() * 2);
     for byte in resumen.as_ref() {
         hex.push_str(&format!("{byte:02x}"));

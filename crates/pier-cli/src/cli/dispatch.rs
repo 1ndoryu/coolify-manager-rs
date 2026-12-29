@@ -1,11 +1,12 @@
 use super::{Cli, Command};
 
-use pier_core::contract::ExitCode;
+use pier_core::contract::{Aprobacion, ExitCode};
 use pier_core::error::CoolifyError;
 
 use std::path::Path;
 
 mod deploy;
+mod guardia;
 mod incident_dispatch;
 mod misc;
 mod ops;
@@ -17,9 +18,11 @@ use misc::dispatch_misc_commands;
 use ops::dispatch_ops_commands;
 use site::dispatch_site_commands;
 
-/// Punto de entrada del CLI — enruta al handler correspondiente y devuelve el
-/// codigo de salida semantico del contrato (PR-007).
-pub async fn run(cli: Cli) -> std::result::Result<ExitCode, CoolifyError> {
+/// Punto de entrada del CLI — aplica el guardrail de mutacion (PR-008), enruta
+/// al handler correspondiente y devuelve el codigo de salida semantico (PR-007).
+pub async fn run(cli: Cli, argv: Vec<String>) -> std::result::Result<ExitCode, CoolifyError> {
+    let aprobacion = Aprobacion::nueva(cli.yes, cli.plan_hash.clone());
+    guardia::verificar(cli.command.as_ref(), &argv, &aprobacion)?;
     let config_path = pier_core::config::Settings::resolve_config_path(cli.config.as_deref());
     dispatch_command(cli.command, &config_path, cli.json).await
 }

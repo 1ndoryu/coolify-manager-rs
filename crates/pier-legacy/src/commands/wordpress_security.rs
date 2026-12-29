@@ -37,6 +37,7 @@ pub async fn execute(
     }
 
     if let Some(username) = user {
+        let generada = password.is_none();
         let generated_password;
         let password = match password {
             Some(value) => value,
@@ -47,9 +48,12 @@ pub async fn execute(
         };
         wordpress_security_manager::rotate_admin_password(&ssh, &wp_container, username, password)
             .await?;
+        /* [PR-008] La password nunca se imprime en claro. */
         println!(
-            "Password admin actualizada para '{}': {}",
-            username, password
+            "Password admin actualizada para '{}': {}{}",
+            username,
+            pier_core::infra::secrets::mask_secret(password),
+            if generada { " (generada; no se muestra en claro)" } else { "" }
         );
     }
 

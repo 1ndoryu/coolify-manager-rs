@@ -80,6 +80,7 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             access_user,
             access_password,
             delete_volumes,
+            confirm,
         }) => {
             pier_coolify::commands::light_site::execute(&pier_coolify::commands::light_site::ParamsLightSite {
                 config_path,
@@ -90,6 +91,7 @@ pub(super) async fn dispatch_lightweight_platform_ops(
                 access_user: access_user.as_deref(),
                 access_password: access_password.as_deref(),
                 delete_volumes,
+                confirm: confirm.as_deref(),
                 json,
             })
             .await

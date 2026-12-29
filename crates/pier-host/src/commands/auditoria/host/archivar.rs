@@ -9,6 +9,7 @@
  */
 
 use pier_core::config::Settings;
+use pier_core::contract::exigir_confirmacion;
 use pier_core::error::CoolifyError;
 use pier_ssh::ssh_client::SshClient;
 
@@ -23,6 +24,7 @@ pub struct ArchivarParams<'a> {
     pub bwlimit_kbps: u64,
     pub borrar_origen: bool,
     pub dry_run: bool,
+    pub confirm: Option<&'a str>,
 }
 
 const ORIGENES_PROHIBIDOS: [&str; 10] = [
@@ -114,6 +116,10 @@ pub async fn execute(
         exit_code: 64,
         stderr: e,
     })?;
+    /* [PR-008] borrar el origen es destructivo: exige --confirm con la ruta exacta. */
+    if params.borrar_origen && !params.dry_run {
+        exigir_confirmacion("archivar", params.origen, params.confirm)?;
+    }
     let settings = Settings::load(config_path)?;
     let vps_config = match target_name {
         Some(name) => &settings.get_target(name)?.vps,
@@ -151,6 +157,7 @@ mod pruebas {
             bwlimit_kbps: 51200,
             borrar_origen: false,
             dry_run: false,
+            confirm: None,
         }
     }
 

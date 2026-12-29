@@ -12,6 +12,7 @@ use pier_core::error::CoolifyError;
 use pier_ssh::docker;
 use pier_core::infra::docker_api::DockerApiClient;
 use pier_ssh::ssh_client::SshClient;
+use pier_core::infra::secrets;
 use pier_core::infra::validation;
 
 use regex::Regex;
@@ -123,12 +124,12 @@ pub async fn execute(p: &ParamsViewLogs<'_>) -> std::result::Result<(), CoolifyE
         }
         if !filtered_stdout.is_empty() {
             for line in &filtered_stdout {
-                println!("{}", line);
+                println!("{}", secrets::redact_text(line));
             }
         }
         if !filtered_stderr.is_empty() {
             for line in &filtered_stderr {
-                eprintln!("{}", line);
+                eprintln!("{}", secrets::redact_text(line));
             }
         }
         return Ok(());
@@ -145,13 +146,13 @@ pub async fn execute(p: &ParamsViewLogs<'_>) -> std::result::Result<(), CoolifyE
     Ok(())
 }
 
-/* Imprime stdout/stderr tal cual (119A-6: extraído de execute). */
+/* Imprime stdout/stderr redactado (119A-6: extraído de execute; PR-008: secretos). */
 fn mostrar_salida(stdout: &str, stderr: &str) {
     if !stdout.is_empty() {
-        print!("{stdout}");
+        print!("{}", secrets::redact_text(stdout));
     }
     if !stderr.is_empty() {
-        eprint!("{stderr}");
+        eprint!("{}", secrets::redact_text(stderr));
     }
 }
 
@@ -233,13 +234,13 @@ async fn execute_via_docker_api(
         println!("(sin logs disponibles)");
     } else {
         if !stdout.is_empty() {
-            print!("{stdout}");
+            print!("{}", secrets::redact_text(&stdout));
             if !stdout.ends_with('\n') {
                 println!();
             }
         }
         if !stderr.is_empty() {
-            eprint!("{stderr}");
+            eprint!("{}", secrets::redact_text(&stderr));
             if !stderr.ends_with('\n') {
                 eprintln!();
             }

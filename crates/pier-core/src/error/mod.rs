@@ -28,6 +28,9 @@ pub enum CoolifyError {
     #[error("Operacion revertida: {0}")]
     RolledBack(String),
 
+    #[error("Bloqueado: {0}")]
+    Blocked(String),
+
     #[error("Template: {0}")]
     Template(String),
 

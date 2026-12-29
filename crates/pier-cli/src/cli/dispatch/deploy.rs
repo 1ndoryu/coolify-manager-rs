@@ -225,7 +225,7 @@ async fn dispatch_deploy_lifecycle(
             name,
             confirm,
             dry_run,
-        }) => pier_coolify::commands::delete_site::execute(config_path, &name, &confirm, dry_run).await,
+        }) => pier_coolify::commands::delete_site::execute(config_path, &name, confirm.as_deref(), dry_run).await,
         Command::SetBuildMode(crate::cli::SetBuildModeArgs { name, mode }) => {
             pier_coolify::commands::set_build_mode::execute(config_path, &name, &mode).await
         }

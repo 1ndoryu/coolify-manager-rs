@@ -37,15 +37,17 @@ pub async fn execute(
     ssh.connect().await?;
 
     /* [114A-6] Soporte para target 'app' (contenedor Rust/glory) y 'websocket' (Bun).
-     * Sin esto, exec solo encontraba contenedores WordPress por defecto. */
-    let container_id = match target {
-        "site" => docker::find_site_container(&ssh, stack_uuid).await?,
-        "mariadb" => docker::find_mariadb_container(&ssh, stack_uuid).await?,
-        "postgres" => docker::find_postgres_container(&ssh, stack_uuid).await?,
-        "app" => docker::find_app_container(&ssh, stack_uuid).await?,
-        "websocket" => docker::find_websocket_container(&ssh, stack_uuid).await?,
-        _ => docker::find_wordpress_container(&ssh, stack_uuid).await?,
+     * [PR-008] exec exige coincidencia exacta por ID: resuelve el contenedor por
+     * uuid de stack + rol y usa el ID completo (64 hex) en docker exec. */
+    let rol = match target {
+        "site" => "site",
+        "mariadb" => "mariadb",
+        "postgres" => "postgres",
+        "app" => "app",
+        "websocket" => "websocket",
+        _ => "wordpress",
     };
+    let container_id = docker::find_container_exacto(&ssh, stack_uuid, rol).await?;
 
     let cmd = if let Some(php) = php_code {
         /* Ejecutar PHP inline */
@@ -58,11 +60,12 @@ pub async fn execute(
 
     let result = docker::docker_exec(&ssh, &container_id, &cmd).await?;
 
+    /* [PR-008] La salida del contenedor se redacta antes de imprimirla. */
     if !result.stdout.is_empty() {
-        print!("{}", result.stdout);
+        print!("{}", pier_core::infra::secrets::redact_text(&result.stdout));
     }
     if !result.stderr.is_empty() {
-        eprint!("{}", result.stderr);
+        eprint!("{}", pier_core::infra::secrets::redact_text(&result.stderr));
     }
 
     if !result.success() {

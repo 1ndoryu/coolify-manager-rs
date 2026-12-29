@@ -9,6 +9,7 @@
  */
 
 mod exit;
+mod guard;
 mod json;
 mod plan;
 
@@ -16,5 +17,9 @@ mod plan;
 mod tests;
 
 pub use exit::ExitCode;
+pub use guard::{
+    exigir_aprobacion, exigir_confirmacion, hash_plan, huella_invocacion, normalizar_argv,
+    Aprobacion,
+};
 pub use json::{error_json, error_kind, ok_json, to_json_compact, ErrorBody};
 pub use plan::{Plan, PlanAction, PLAN_VERSION};

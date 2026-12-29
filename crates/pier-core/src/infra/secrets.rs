@@ -4,8 +4,10 @@
  * [257B-1] Extensión: redacción automática de env vars y textos multilinea.
  */
 
+use regex::Regex;
 use secrecy::SecretString;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 /// Enmascara un string para logging seguro (muestra solo primeros 4 chars).
 pub fn mask_secret(value: &str) -> String {
@@ -96,11 +98,72 @@ pub fn redact_env_map(env: &HashMap<String, String>) -> HashMap<String, String> 
         .collect()
 }
 
+/// Asignaciones `CLAVE=valor` / `CLAVE: valor` / `"clave":"valor"` (PR-008).
+static ASIGNACION: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(r#"(?i)("?[A-Za-z0-9_]+"?)(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)"#).ok()
+});
+
+/// Cabeceras `Bearer <token>` (PR-008).
+static BEARER: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{6,}").ok());
+
+/// Cabecera `Authorization: ...` completa, sea Bearer, Basic u otra (PR-008).
+static AUTORIZACION: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"(?i)\bAuthorization\s*[:=]\s*[^\r\n]+").ok());
+
+/// Redacta la cabecera `Authorization` completa.
+fn redact_authorization(text: &str) -> String {
+    let Some(re) = AUTORIZACION.as_ref() else {
+        return text.to_string();
+    };
+    re.replace_all(text, "Authorization: [REDACTED]").into_owned()
+}
+
+/// Redacta valores de asignaciones cuya clave es sensible (`PASSWORD=...`,
+/// `"apiToken":"..."`, `Authorization: ...`), conservando la clave.
+fn redact_asignaciones(text: &str) -> String {
+    let Some(re) = ASIGNACION.as_ref() else {
+        return text.to_string();
+    };
+    re.replace_all(text, |caps: &regex::Captures| {
+        let clave = &caps[1];
+        let sin_comillas = clave.trim_matches('"');
+        if !is_sensitive_key(sin_comillas) {
+            return caps[0].to_string();
+        }
+        let valor = &caps[3];
+        if valor.contains("[REDACTED]") {
+            return caps[0].to_string();
+        }
+        let comilla = if valor.starts_with('"') {
+            "\""
+        } else if valor.starts_with('\'') {
+            "'"
+        } else {
+            ""
+        };
+        format!("{clave}{}{comilla}[REDACTED]{comilla}", &caps[2])
+    })
+    .into_owned()
+}
+
+/// Redacta tokens de autorizacion `Bearer <token>`.
+fn redact_bearer(text: &str) -> String {
+    let Some(re) = BEARER.as_ref() else {
+        return text.to_string();
+    };
+    re.replace_all(text, "Bearer [REDACTED]").into_owned()
+}
+
 /// Redacta texto multilinea que pueda contener secretos.
-/// Aplica redacción de URLs con credenciales y enmascara strings
-/// que parecen tokens largos (>32 chars alfanuméricos sin espacios).
+/// Aplica redacción de URLs con credenciales, asignaciones sensibles,
+/// `Bearer <token>` y enmascara strings que parecen tokens largos
+/// (>32 chars alfanuméricos sin espacios).
 pub fn redact_text(text: &str) -> String {
-    let mut result = redact_url_credentials(text);
+    let result = redact_url_credentials(text);
+    let result = redact_authorization(&result);
+    let result = redact_bearer(&result);
+    let result = redact_asignaciones(&result);
     let mut tokens_to_redact: Vec<String> = Vec::new();
     for word in
         result.split(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ',' || c == ';')
@@ -114,6 +177,7 @@ pub fn redact_text(text: &str) -> String {
             tokens_to_redact.push(word.to_string());
         }
     }
+    let mut result = result;
     for token in &tokens_to_redact {
         result = result.replace(token, &mask_secret(token));
     }
@@ -208,5 +272,33 @@ mod tests {
     fn test_redact_text_preserves_normal() {
         let text = "server started on port 3000";
         assert_eq!(redact_text(text), text);
+    }
+
+    #[test]
+    fn test_redact_text_asignaciones_sensibles() {
+        let texto = "DB_PASSWORD=clave-secreta-123\nAPP_NAME=mi-app\napiToken: tok-abc-999";
+        let r = redact_text(texto);
+        assert!(!r.contains("clave-secreta-123"));
+        assert!(!r.contains("tok-abc-999"));
+        assert!(r.contains("DB_PASSWORD=[REDACTED]"));
+        assert!(r.contains("APP_NAME=mi-app"));
+    }
+
+    #[test]
+    fn test_redact_text_json_y_bearer() {
+        let texto = r#"{"apiToken":"tok-json-123","nombre":"blog"} Authorization: Bearer abc.def.ghi"#;
+        let r = redact_text(texto);
+        assert!(!r.contains("tok-json-123"));
+        assert!(!r.contains("abc.def.ghi"));
+        assert!(r.contains(r#""apiToken":"[REDACTED]""#));
+        assert!(r.contains("Authorization: [REDACTED]"));
+        assert!(r.contains(r#""nombre":"blog""#));
+    }
+
+    #[test]
+    fn test_redact_text_token_largo() {
+        let largo = "a".repeat(40);
+        let r = redact_text(&format!("token suelto {largo} fin"));
+        assert!(!r.contains(&largo));
     }
 }

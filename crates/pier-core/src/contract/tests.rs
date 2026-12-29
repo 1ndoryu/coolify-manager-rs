@@ -170,3 +170,69 @@ fn plan_no_expone_valores_de_secretos() {
     assert!(!json.contains("env:"));
     assert!(!json.contains("file:"));
 }
+
+fn argv(partes: &[&str]) -> Vec<String> {
+    partes.iter().map(|p| p.to_string()).collect()
+}
+
+#[test]
+fn aprobacion_exige_yes_o_plan_hash() {
+    let huella = huella_invocacion(&argv(&["purge-docker-host", "--target", "default", "--dry-run"]));
+    assert_eq!(huella.len(), 64);
+    let error = exigir_aprobacion("purge-docker-host", &huella, &Aprobacion::default()).unwrap_err();
+    assert!(matches!(error, CoolifyError::Blocked(_)));
+    assert_eq!(ExitCode::from_error(&error), ExitCode::Blocked);
+    assert_eq!(error_kind(&error), "blocked");
+    assert!(exigir_aprobacion("purge-docker-host", &huella, &Aprobacion::nueva(true, None)).is_ok());
+    assert!(exigir_aprobacion(
+        "purge-docker-host",
+        &huella,
+        &Aprobacion::nueva(false, Some(huella.clone()))
+    )
+    .is_ok());
+    let malo = "0".repeat(64);
+    let error =
+        exigir_aprobacion("purge-docker-host", &huella, &Aprobacion::nueva(false, Some(malo.clone())))
+            .unwrap_err();
+    assert!(matches!(error, CoolifyError::Blocked(_)));
+    /* Un pin de plan viejo no se ignora aunque venga --yes. */
+    let error =
+        exigir_aprobacion("purge-docker-host", &huella, &Aprobacion::nueva(true, Some(malo)))
+            .unwrap_err();
+    assert!(matches!(error, CoolifyError::Blocked(_)));
+}
+
+#[test]
+fn huella_ignora_flags_de_guardrail_y_ui() {
+    let dry = argv(&["purge-docker-host", "--target", "default", "--dry-run", "--json"]);
+    let apply = argv(&[
+        "--json",
+        "purge-docker-host",
+        "--target",
+        "default",
+        "--yes",
+        "--confirm",
+        "default",
+        "--plan-hash",
+        "abc",
+        "--log-level",
+        "debug",
+    ]);
+    assert_eq!(huella_invocacion(&dry), huella_invocacion(&apply));
+    let otro = argv(&["purge-docker-host", "--target", "default", "--all-data"]);
+    assert_ne!(huella_invocacion(&dry), huella_invocacion(&otro));
+    let con_igual = argv(&["purge-docker-host", "--target=default", "--plan-hash=abc"]);
+    let base = argv(&["purge-docker-host", "--target=default"]);
+    assert_eq!(huella_invocacion(&con_igual), huella_invocacion(&base));
+}
+
+#[test]
+fn confirmacion_tipada_exige_objetivo_exacto() {
+    assert!(exigir_confirmacion("purge-docker-host", "default", Some("default")).is_ok());
+    assert!(exigir_confirmacion("purge-docker-host", "default", Some("otro")).is_err());
+    assert!(exigir_confirmacion("purge-docker-host", "default", None).is_err());
+    assert!(exigir_confirmacion("purge-docker-host", "default", Some("Default")).is_err());
+    let error = exigir_confirmacion("purge-docker-host", "default", None).unwrap_err();
+    assert!(matches!(error, CoolifyError::Blocked(_)));
+    assert!(error.to_string().contains("--confirm default"));
+}

@@ -25,6 +25,27 @@ fallo() { printf '  FALLO     %s\n' "$1"; FALLOS=$((FALLOS + 1)); }
 pendiente() { printf '  PENDIENTE %s\n' "$1"; PENDIENTES=$((PENDIENTES + 1)); }
 paso() { printf '[%s] %s\n' "$1" "$2"; }
 
+# [PR-008] Comando que debe quedar bloqueado: rc=4 y sobre JSON kind=blocked.
+bloqueado() {
+  local slug="$1" etiqueta="$2"
+  shift 2
+  local out="$SANDBOX/bloqueo-$slug.out" rc check check_rc
+  (cd "$CERO" && timeout 15 "$BIN" "$@" --json >"$out" 2>/dev/null)
+  rc=$?
+  check="$(node -e '
+const fs = require("fs");
+const v = JSON.parse(fs.readFileSync(process.argv[1], "utf8").trim());
+if (v.ok !== false || !v.error || v.error.kind !== "blocked" || v.error.code !== 4) { console.error("sobre invalido: " + JSON.stringify(v)); process.exit(1); }
+console.log("kind=" + v.error.kind + " code=" + v.error.code);
+' "$out" 2>&1)"
+  check_rc=$?
+  if [ "$rc" -eq 4 ] && [ "$check_rc" -eq 0 ]; then
+    ok "$etiqueta: rc=4 bloqueado ($check)"
+  else
+    fallo "$etiqueta (rc=$rc): $check"
+  fi
+}
+
 # --- 1. Entorno -------------------------------------------------------------
 paso 1/6 "entorno Linux efimero"
 SO="$(uname -s)"
@@ -235,7 +256,8 @@ console.log(v.path);
   "coolify": {"baseUrl": "http://203.0.113.10:8000", "apiToken": "tok-prueba-1", "serverUuid": "srv-1", "projectUuid": "proj-1"},
   "wordpress": {"dbUser": "manager", "dbPassword": "clave-db-1", "defaultAdminEmail": "ops@ejemplo.test"},
   "glory": {"templateRepo": "https://github.com/ejemplo/plantilla.git", "libraryRepo": "https://github.com/ejemplo/libreria.git"},
-  "sitios": [{"nombre": "blog", "dominio": "https://blog.ejemplo.test/"}]
+  "targets": [{"name": "default", "vps": {"ip": "203.0.113.10", "user": "root", "sshKey": "/home/usuario/.ssh/id_ed25519"}, "coolify": {"baseUrl": "http://203.0.113.10:8000", "apiToken": "tok-prueba-1", "serverUuid": "srv-1", "projectUuid": "proj-1"}}],
+  "sitios": [{"nombre": "blog", "dominio": "https://blog.ejemplo.test/", "stackUuid": "owck8sww4ogk8gskgwcsk4w0"}]
 }
 JSON
   (cd "$CERO" && timeout 15 "$BIN" import-settings --dry-run --json --output "$SANDBOX/importado.toml" >"$SANDBOX/imp-dry.out" 2>"$SANDBOX/imp-dry.err")
@@ -253,7 +275,7 @@ console.log("written=false env_vars=" + v.env_vars);
     fallo "import-settings --dry-run --json (rc=$IMP_DRY_RC): $IMP_DRY_CHECK"
   fi
 
-  (cd "$CERO" && timeout 15 "$BIN" import-settings --json --output "$SANDBOX/importado.toml" >"$SANDBOX/imp.out" 2>"$SANDBOX/imp.err")
+  (cd "$CERO" && timeout 15 "$BIN" import-settings --json --yes --output "$SANDBOX/importado.toml" >"$SANDBOX/imp.out" 2>"$SANDBOX/imp.err")
   IMP_RC=$?
   if [ "$IMP_RC" -eq 0 ] && [ -s "$SANDBOX/importado.toml" ] && (cd "$CERO" && timeout 15 "$BIN" validate --json "$SANDBOX/importado.toml" >/dev/null 2>&1); then
     ok "import-settings --json escribe manifiesto valido (rc=0)"
@@ -261,12 +283,60 @@ console.log("written=false env_vars=" + v.env_vars);
     fallo "import-settings --json (rc=$IMP_RC)"
   fi
 
-  (cd "$CERO" && timeout 15 "$BIN" import-settings --json --output "$SANDBOX/importado.toml" >"$SANDBOX/imp-dup.out" 2>"$SANDBOX/imp-dup.err")
+  (cd "$CERO" && timeout 15 "$BIN" import-settings --json --yes --output "$SANDBOX/importado.toml" >"$SANDBOX/imp-dup.out" 2>"$SANDBOX/imp-dup.err")
   IMP_DUP_RC=$?
   if [ "$IMP_DUP_RC" -eq 2 ] && grep -q '"ok":false' "$SANDBOX/imp-dup.out"; then
     ok "import-settings --json sin --force: rc=2 con sobre JSON"
   else
     fallo "import-settings --json sin --force (rc=$IMP_DUP_RC)"
+  fi
+  # --- 3c. Guardrails de agentes (PR-008) ------------------------------------
+  bloqueado "restart-sin-yes" "restart sin --yes" restart --name blog
+  bloqueado "import-sin-yes" "import-settings sin --yes" import-settings --output "$SANDBOX/otro.toml"
+  bloqueado "delete-sin-yes" "delete-site sin --yes" delete-site --name blog
+  bloqueado "delete-sin-confirm" "delete-site --yes sin --confirm" delete-site --name blog --yes
+  bloqueado "delete-confirm-malo" "delete-site --confirm incorrecto" delete-site --name blog --yes --confirm otro
+  bloqueado "delete-hash-malo" "delete-site --plan-hash incorrecto" delete-site --name blog --yes --confirm blog --plan-hash 0000000000000000000000000000000000000000000000000000000000000000
+  bloqueado "purge-sin-yes" "purge-docker-host sin --yes" purge-docker-host --target default
+  bloqueado "purge-sin-confirm" "purge-docker-host --yes sin --confirm" purge-docker-host --target default --yes
+  bloqueado "purge-confirm-malo" "purge-docker-host --confirm incorrecto" purge-docker-host --target default --yes --confirm otro
+  bloqueado "purge-hash-malo" "purge-docker-host --plan-hash incorrecto" purge-docker-host --target default --yes --confirm default --plan-hash 0000000000000000000000000000000000000000000000000000000000000000
+  bloqueado "light-delete-sin-yes" "light-site delete sin --yes" light-site --target default --site blog --action delete
+
+  (cd "$CERO" && timeout 15 "$BIN" delete-site --name blog --dry-run >"$SANDBOX/g-plan.out" 2>"$SANDBOX/g-plan.err")
+  G_PLAN_RC=$?
+  G_PLAN_HASH="$(sed -n 's/^plan_hash: //p' "$SANDBOX/g-plan.err" | head -1 | tr -d '\r')"
+  G_PLAN_CHECK="$(node -e '
+const fs = require("fs");
+const crypto = require("crypto");
+const salida = fs.readFileSync(process.argv[1], "utf8");
+const hash = process.argv[2];
+const esperado = crypto.createHash("sha256").update(JSON.stringify(["delete-site", "--name", "blog"])).digest("hex");
+if (!salida.includes("[dry-run]") || !salida.includes("Borrado seguro")) { console.error("salida dry-run inesperada"); process.exit(1); }
+if (!/^[0-9a-f]{64}$/.test(hash)) { console.error("plan_hash ausente o invalido: " + hash); process.exit(1); }
+if (hash !== esperado) { console.error("plan_hash no coincide con argv normalizado: " + hash + " != " + esperado); process.exit(1); }
+console.log("plan_hash=" + hash.slice(0, 12) + " dry_run=true");
+' "$SANDBOX/g-plan.out" "$G_PLAN_HASH" 2>&1)"
+  G_PLAN_CHECK_RC=$?
+  if [ "$G_PLAN_RC" -eq 0 ] && [ "$G_PLAN_CHECK_RC" -eq 0 ]; then
+    ok "delete-site --dry-run: rc=0 con plan_hash verificable ($G_PLAN_CHECK)"
+  else
+    fallo "delete-site --dry-run (rc=$G_PLAN_RC): $G_PLAN_CHECK"
+  fi
+
+  (cd "$CERO" && timeout 15 "$BIN" list --json >"$SANDBOX/g-list.out" 2>"$SANDBOX/g-list.err")
+  G_LIST_RC=$?
+  G_LIST_CHECK="$(node -e '
+const fs = require("fs");
+const v = JSON.parse(fs.readFileSync(process.argv[1], "utf8").trim());
+if (v.ok !== true || v.command !== "list" || v.total !== 1 || !Array.isArray(v.sites) || v.sites.length !== 1 || v.sites[0].name !== "blog") { console.error("sobre invalido: " + JSON.stringify(v)); process.exit(1); }
+console.log("total=" + v.total + " sites=" + v.sites.length);
+' "$SANDBOX/g-list.out" 2>&1)"
+  G_LIST_CHECK_RC=$?
+  if [ "$G_LIST_RC" -eq 0 ] && [ "$G_LIST_CHECK_RC" -eq 0 ]; then
+    ok "list --json con settings: rc=0 ($G_LIST_CHECK)"
+  else
+    fallo "list --json con settings (rc=$G_LIST_RC): $G_LIST_CHECK"
   fi
   rm -rf "$CERO/config"
   rm -f "$CERO/pier.toml"

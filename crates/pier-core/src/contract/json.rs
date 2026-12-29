@@ -47,6 +47,7 @@ impl ErrorBody {
 /// Categoria estable de un error de dominio.
 pub fn error_kind(error: &CoolifyError) -> &'static str {
     match error {
+        CoolifyError::Blocked(_) => "blocked",
         CoolifyError::Validation(_) | CoolifyError::SiteNotFound(_) => "validation",
         CoolifyError::Config(_) => "config",
         CoolifyError::Ssh(_) => "unavailable",

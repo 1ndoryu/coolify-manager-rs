@@ -89,6 +89,10 @@ pub struct ArchivarArgs {
     /// Target VPS origen; si se omite usa el principal
     #[arg(long)]
     pub target: Option<String>,
+
+    /// Confirmacion tipada: ruta exacta de origen (exigida con --borrar-origen)
+    #[arg(long)]
+    pub confirm: Option<String>,
 }
 
 #[derive(Args)]

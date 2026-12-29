@@ -19,6 +19,7 @@
 
 use crate::commands::deploy_service::rust_autoheal::{shell_single_quote, systemd_safe_name};
 use pier_core::config::Settings;
+use pier_core::contract::exigir_confirmacion;
 use pier_core::error::{ApiError, CoolifyError};
 use crate::coolify_api::CoolifyApiClient;
 use pier_ssh::ssh_client::SshClient;
@@ -56,18 +57,6 @@ pub(crate) fn comando_limpieza_restos_host(
     )
 }
 
-/* [119A-2] La confirmación tipada debe coincidir exacta con el objetivo. */
-pub(crate) fn validar_confirmacion(site_name: &str, confirm: &str) -> Result<(), CoolifyError> {
-    if confirm == site_name {
-        Ok(())
-    } else {
-        Err(CoolifyError::Validation(format!(
-            "Confirmación '{confirm}' no coincide con el sitio '{site_name}'. \
-             Repite con --confirm {site_name} si realmente quieres borrarlo."
-        )))
-    }
-}
-
 /* [119A-2] Construye el service_dir solo si el uuid es seguro para `rm -rf`:
  * no vacío y únicamente [A-Za-z0-9-]. Cualquier otra cosa es Validation. */
 pub(crate) fn ruta_service_dir_segura(stack_uuid: &str) -> Result<String, CoolifyError> {
@@ -86,10 +75,13 @@ pub(crate) fn ruta_service_dir_segura(stack_uuid: &str) -> Result<String, Coolif
 pub async fn execute(
     config_path: &Path,
     site_name: &str,
-    confirm: &str,
+    confirm: Option<&str>,
     dry_run: bool,
 ) -> std::result::Result<(), CoolifyError> {
-    validar_confirmacion(site_name, confirm)?;
+    /* [PR-008] dry-run es lectura: no exige confirmacion tipada. */
+    if !dry_run {
+        exigir_confirmacion("delete-site", site_name, confirm)?;
+    }
 
     let mut settings = Settings::load(config_path)?;
     let site = settings.get_site(site_name)?;
@@ -273,15 +265,18 @@ async fn borrar_en_api(
 
 #[cfg(test)]
 mod tests {
-    use super::{ruta_service_dir_segura, validar_confirmacion};
+    use super::ruta_service_dir_segura;
+    use pier_core::contract::exigir_confirmacion;
 
     #[test]
     fn confirmacion_debe_coincidir_con_objetivo() {
-        assert!(validar_confirmacion("cm-test-119a2", "cm-test-119a2").is_ok());
-        assert!(validar_confirmacion("cm-test-119a2", "cm-test-119a").is_err());
-        assert!(validar_confirmacion("cm-test-119a2", "").is_err());
+        let ok = exigir_confirmacion("delete-site", "cm-test-119a2", Some("cm-test-119a2"));
+        assert!(ok.is_ok());
+        assert!(exigir_confirmacion("delete-site", "cm-test-119a2", Some("cm-test-119a")).is_err());
+        assert!(exigir_confirmacion("delete-site", "cm-test-119a2", Some("")).is_err());
+        assert!(exigir_confirmacion("delete-site", "cm-test-119a2", None).is_err());
         /* Case-sensitive: protege contra typos silenciosos. */
-        assert!(validar_confirmacion("cm-test-119a2", "CM-TEST-119A2").is_err());
+        assert!(exigir_confirmacion("delete-site", "cm-test-119a2", Some("CM-TEST-119A2")).is_err());
     }
 
     #[test]

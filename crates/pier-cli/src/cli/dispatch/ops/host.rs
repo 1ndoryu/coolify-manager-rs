@@ -76,36 +76,33 @@ pub(super) async fn dispatch_host_ops(
             dry_run,
             remove,
         }) => pier_coolify::commands::schedule_maintenance::execute(config_path, &target, dry_run, remove).await,
-        Command::Archivar(crate::cli::ArchivarArgs {
-            origen,
-            destino_host,
-            destino_usuario,
-            destino_ruta,
-            clave_ssh,
-            bwlimit,
-            borrar_origen,
-            dry_run,
-            target,
-        }) => {
-            pier_host::commands::archivar::execute(
-                config_path,
-                pier_host::commands::archivar::ArchivarParams {
-                    origen: &origen,
-                    destino_host: &destino_host,
-                    destino_usuario: &destino_usuario,
-                    destino_ruta: &destino_ruta,
-                    clave_ssh: &clave_ssh,
-                    bwlimit_kbps: bwlimit,
-                    borrar_origen,
-                    dry_run,
-                },
-                target.as_deref(),
-            )
-            .await
-        }
+        Command::Archivar(args) => dispatch_archivar(config_path, args).await,
         Command::Espacio(crate::cli::EspacioArgs { target }) => {
             pier_host::commands::espacio::execute(config_path, target.as_deref()).await
         }
         _ => Err(CoolifyError::Validation("grupo host ops invalido".into())),
     }
+}
+
+/* [PR-008] Brazo de archivar extraido para mantener dispatch_host_ops bajo 100 lineas. */
+async fn dispatch_archivar(
+    config_path: &Path,
+    args: crate::cli::ArchivarArgs,
+) -> std::result::Result<(), CoolifyError> {
+    pier_host::commands::archivar::execute(
+        config_path,
+        pier_host::commands::archivar::ArchivarParams {
+            origen: &args.origen,
+            destino_host: &args.destino_host,
+            destino_usuario: &args.destino_usuario,
+            destino_ruta: &args.destino_ruta,
+            clave_ssh: &args.clave_ssh,
+            bwlimit_kbps: args.bwlimit,
+            borrar_origen: args.borrar_origen,
+            dry_run: args.dry_run,
+            confirm: args.confirm.as_deref(),
+        },
+        args.target.as_deref(),
+    )
+    .await
 }

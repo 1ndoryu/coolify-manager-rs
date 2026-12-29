@@ -7,6 +7,8 @@ use pier_core::domain::{CommandOutput, ContainerFilter};
 use pier_core::error::{CoolifyError, SshError};
 use crate::ssh_client::SshClient;
 
+pub use crate::docker_exacto::{es_id_exacto, find_container_exacto, seleccionar_contenedor_exacto};
+
 /// Ejecuta un comando dentro de un contenedor Docker via SSH.
 pub async fn docker_exec(
     ssh: &SshClient,
@@ -417,4 +419,5 @@ mod tests {
         assert_eq!(escape_single_quotes("it's"), "it'\\''s");
         assert_eq!(escape_single_quotes("a'b'c"), "a'\\''b'\\''c");
     }
+
 }

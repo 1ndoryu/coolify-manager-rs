@@ -46,6 +46,7 @@ impl ExitCode {
     /// Traduce un error de dominio al codigo semantico que le corresponde.
     pub fn from_error(error: &CoolifyError) -> Self {
         match error {
+            CoolifyError::Blocked(_) => Self::Blocked,
             CoolifyError::Validation(_) | CoolifyError::SiteNotFound(_) => Self::Usage,
             CoolifyError::Config(ConfigError::FileNotFound { .. }) => Self::Unavailable,
             CoolifyError::Config(_) => Self::Usage,

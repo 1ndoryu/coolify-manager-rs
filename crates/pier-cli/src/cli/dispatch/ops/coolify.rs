@@ -59,13 +59,33 @@ pub(super) async fn dispatch_coolify_platform_ops(
         Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs {
             target,
             purge_data,
+            confirm,
             dry_run,
-        }) => pier_coolify::commands::uninstall_coolify::execute(config_path, &target, purge_data, dry_run).await,
+        }) => {
+            pier_coolify::commands::uninstall_coolify::execute(
+                config_path,
+                &target,
+                purge_data,
+                confirm.as_deref(),
+                dry_run,
+            )
+            .await
+        }
         Command::PurgeDockerHost(crate::cli::PurgeDockerHostArgs {
             target,
             all_data,
+            confirm,
             dry_run,
-        }) => pier_host::commands::purge_docker_host::execute(config_path, &target, all_data, dry_run).await,
+        }) => {
+            pier_host::commands::purge_docker_host::execute(
+                config_path,
+                &target,
+                all_data,
+                confirm.as_deref(),
+                dry_run,
+            )
+            .await
+        }
         _ => Err(CoolifyError::Validation("grupo coolify platform ops invalido".into())),
     }
 }
