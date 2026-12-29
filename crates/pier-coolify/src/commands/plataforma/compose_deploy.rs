@@ -22,6 +22,7 @@ pub struct ParamsComposeDeploy<'a> {
     pub health_path: &'a str,
     pub env: &'a [String],
     pub env_file: Option<&'a Path>,
+    pub tenant: Option<&'a str>,
     pub dry_run: bool,
     pub print_script: bool,
     pub json: bool,
@@ -36,7 +37,8 @@ pub async fn execute(p: &ParamsComposeDeploy<'_>) -> std::result::Result<(), Coo
         p.health_path,
         p.env,
         p.env_file,
-    )?;
+    )?
+    .con_tenant(p.tenant)?;
     if p.print_script {
         let release = pier_compose::release_id(&spec);
         println!("{}", pier_compose::build_deploy_script(&spec, &release));

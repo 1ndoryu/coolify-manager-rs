@@ -18,6 +18,17 @@ pub(super) fn es_slug(nombre: &str) -> bool {
     chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
 }
 
+/// Id de tenant: `[a-z0-9][a-z0-9-]{1,23}` sin guion final (sufijo de usuario y red).
+pub fn es_id_tenant(id: &str) -> bool {
+    let bytes = id.as_bytes();
+    if !(2..=24).contains(&bytes.len()) {
+        return false;
+    }
+    let (primero, ultimo) = (bytes[0], bytes[bytes.len() - 1]);
+    let borde_ok = (primero.is_ascii_lowercase() || primero.is_ascii_digit()) && ultimo != b'-';
+    borde_ok && bytes.iter().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
+}
+
 /// Hostname DNS en minusculas: etiquetas `[a-z0-9-]`, al menos un punto.
 pub(super) fn es_hostname(host: &str) -> bool {
     if host.is_empty() || host.len() > 253 || host.ends_with('.') {

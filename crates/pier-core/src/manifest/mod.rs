@@ -2,9 +2,10 @@
  * Manifiesto declarativo `pier.toml` (PR-006).
  *
  * Esquema versionado y estricto: `version = 1`, inventario portable de
- * servidores (`[[servers]]`) y sitios (`[[sites]]`) con runtime
+ * servidores (`[[servers]]`), sitios (`[[sites]]`) con runtime
  * `compose | native | coolify`, healthcheck, secretos por referencia
- * (`env:VAR` / `file:RUTA`), volumenes, TLS y rollback.
+ * (`env:VAR` / `file:RUTA`), volumenes, TLS y rollback, y tenants
+ * multi-cliente (`[[tenants]]`, PR-013).
  *
  * Reglas de portabilidad: sin secretos en claro y sin rutas acopladas al
  * equipo local (nada de `C:\...`, `..` ni rutas absolutas donde se espera una
@@ -25,12 +26,14 @@ mod tipos;
 mod validacion;
 mod validacion_runtime;
 mod validacion_sitio;
+mod validacion_tenant;
 
 #[cfg(test)]
 mod tests;
 
 pub use error::{ManifestError, ManifestIssue};
 pub use import::{from_settings, to_toml};
+pub use reglas::es_id_tenant;
 pub use secret::{es_variable_entorno, SecretRef, SecretRefError};
 pub use tipos::*;
 

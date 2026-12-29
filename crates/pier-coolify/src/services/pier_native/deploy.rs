@@ -8,7 +8,7 @@
 
 use super::plantillas::build_deploy_script;
 use super::tipos::{NativeDeployReport, NativeDeploySpec};
-use super::validacion::release_id;
+use super::validacion::{release_id, site_root_dir};
 use crate::services::pier_compose::plantillas::sh_quote;
 use crate::services::pier_compose::{parse_deploy_output, ComposeDeployOutput};
 use pier_core::config::DeploymentTargetConfig;
@@ -24,7 +24,7 @@ pub async fn deploy_native_site(
     let script = build_deploy_script(spec, &release);
     let mut ssh = SshClient::from_vps(&target.vps);
     ssh.connect().await?;
-    let remoto = format!("/srv/native/{}/incoming/{}", spec.site, release);
+    let remoto = format!("{}/incoming/{release}", site_root_dir(spec));
     ssh.upload_file_streamed(&spec.artifact_path, &remoto)
         .await?;
     let output = ssh
@@ -59,6 +59,7 @@ fn reportar(
     parsed: ComposeDeployOutput,
 ) -> NativeDeployReport {
     let port = parsed.port.unwrap_or(0);
+    let usuario = super::validacion::usuario_servicio(spec);
     let mut notes = Vec::new();
     if parsed.status == "unchanged" {
         notes.push(format!(
@@ -66,8 +67,8 @@ fn reportar(
         ));
     } else {
         notes.push(format!(
-            "Release {release} activa en https://{} -> 127.0.0.1:{port} como pier-{}@{release} (usuario pier-{}).",
-            spec.fqdn, spec.site, spec.site
+            "Release {release} activa en https://{} -> 127.0.0.1:{port} como pier-{}@{release} (usuario {usuario}).",
+            spec.fqdn, spec.site
         ));
         if let Some(previo) = &parsed.previous_release {
             notes.push(format!(

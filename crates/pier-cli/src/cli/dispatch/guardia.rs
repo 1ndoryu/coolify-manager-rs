@@ -49,6 +49,7 @@ pub fn clase(command: &Command) -> Clase {
         | Command::ContainerStats(_)
         | Command::Validate(_)
         | Command::Plan(_)
+        | Command::TenantAudit(_)
         | Command::GetConfigPath => Clase::Lectura,
         Command::Backup(crate::cli::BackupArgs { list, .. }) if *list => Clase::Lectura,
         Command::LightBackup(crate::cli::LightBackupArgs { list, .. }) if *list => Clase::Lectura,
@@ -163,6 +164,11 @@ pub fn es_dry_run(command: &Command) -> bool {
             print_manifest,
             ..
         }) => *dry_run || *print_script || *print_manifest,
+        Command::TenantProvision(crate::cli::TenantProvisionArgs {
+            dry_run,
+            print_script,
+            ..
+        }) => *dry_run || *print_script,
         _ => false,
     }
 }
@@ -209,6 +215,8 @@ pub fn nombre(command: &Command) -> &'static str {
         Command::ComposeDeploy(_) => "compose-deploy",
         Command::NativeDeploy(_) => "native-deploy",
         Command::MigrateStack(_) => "migrate-stack",
+        Command::TenantProvision(_) => "tenant-provision",
+        Command::TenantAudit(_) => "tenant-audit",
         Command::UninstallCoolify(_) => "uninstall-coolify",
         Command::PurgeDockerHost(_) => "purge-docker-host",
         Command::WpSecurity(_) => "wp-security",

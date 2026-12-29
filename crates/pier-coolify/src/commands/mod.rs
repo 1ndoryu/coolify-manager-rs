@@ -53,6 +53,7 @@ pub mod compose_deploy;
 pub mod native_deploy;
 #[path = "migracion/migrate_stack.rs"]
 pub mod migrate_stack;
+pub mod tenant;
 #[path = "plataforma/light_site.rs"]
 pub mod light_site;
 pub mod list_sites;

@@ -24,6 +24,8 @@ pub struct ComposeDeploySpec {
     pub env: Vec<(String, String)>,
     /// Montaje del directorio `data/` del sitio dentro del contenedor (p. ej. `/data`).
     pub data_mount: Option<String>,
+    /// Tenant dueno del sitio (PR-013): arbol `/srv/tenants/<id>` y red `pier-t-<id>`.
+    pub tenant: Option<String>,
 }
 
 /// Resultado parseado del script remoto (`CLAVE=valor` por linea).

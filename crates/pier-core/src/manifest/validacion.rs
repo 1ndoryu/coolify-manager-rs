@@ -1,9 +1,9 @@
 /*
  * Validacion del manifiesto `pier.toml` (PR-006).
  *
- * `Manifest::validate` recorre servidores y sitios y acumula todos los
- * problemas en `Issues`; cada bloque de sitio vive en `validacion_sitio.rs`
- * y `validacion_runtime.rs`.
+ * `Manifest::validate` recorre servidores, sitios y tenants y acumula todos
+ * los problemas en `Issues`; cada bloque vive en `validacion_sitio.rs`,
+ * `validacion_runtime.rs` y `validacion_tenant.rs`.
  */
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -58,6 +58,7 @@ impl Manifest {
         }
         self.validar_servidores(&mut issues);
         self.validar_sitios(&mut issues);
+        self.validar_tenants(&mut issues);
         issues.finish()
     }
 

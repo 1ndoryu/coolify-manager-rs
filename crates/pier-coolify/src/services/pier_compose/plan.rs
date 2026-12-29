@@ -22,15 +22,19 @@ pub fn plan_deploy(spec: &ComposeDeploySpec, target_name: &str) -> Result<Plan, 
         mutates: true,
         description,
     };
+    let ambito = match &spec.tenant {
+        Some(tenant) => format!(" (tenant {tenant}, red pier-t-{tenant})"),
+        None => String::new(),
+    };
     let acciones = vec![
         accion(
             format!("compose:{}:release", spec.site),
             "compose-release",
             format!(
-                "preparar release {release} con imagen {} y {} variables de entorno en /srv/hosting/{}/releases/{release}",
+                "preparar release {release} con imagen {} y {} variables de entorno en {}/releases/{release}{ambito}",
                 spec.image,
                 spec.env.len(),
-                spec.site
+                super::validacion::site_root_dir(spec)
             ),
         ),
         accion(

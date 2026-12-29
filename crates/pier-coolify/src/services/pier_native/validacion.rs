@@ -83,6 +83,30 @@ pub fn hash_artifact(path: &Path) -> Result<(String, u64), CoolifyError> {
     Ok((hex, total))
 }
 
+/// Directorio base del sitio en el host (`/srv/tenants/<id>/sites/<site>` si hay tenant).
+pub fn site_root_dir(spec: &NativeDeploySpec) -> String {
+    match &spec.tenant {
+        Some(tenant) => format!("/srv/tenants/{tenant}/sites/{}", spec.site),
+        None => format!("/srv/native/{}", spec.site),
+    }
+}
+
+/// Directorio de datos del sitio (`/srv/tenants/<id>/data/<site>` si hay tenant).
+pub fn data_dir(spec: &NativeDeploySpec) -> String {
+    match &spec.tenant {
+        Some(tenant) => format!("/srv/tenants/{tenant}/data/{}", spec.site),
+        None => format!("/srv/native/{}/data", spec.site),
+    }
+}
+
+/// Usuario de servicio del sitio (el del tenant si lo hay; si no, `pier-<site>`).
+pub fn usuario_servicio(spec: &NativeDeploySpec) -> String {
+    match &spec.tenant {
+        Some(tenant) => format!("pier-t-{tenant}"),
+        None => format!("pier-{}", spec.site),
+    }
+}
+
 /// Release id determinista (12 hex) de la especificacion completa.
 pub fn release_id(spec: &NativeDeploySpec) -> String {
     let mut entorno: Vec<String> = spec
@@ -91,7 +115,7 @@ pub fn release_id(spec: &NativeDeploySpec) -> String {
         .map(|(clave, valor)| format!("{clave}={valor}"))
         .collect();
     entorno.sort();
-    let partes = vec![
+    let mut partes = vec![
         RELEASE_VERSION.to_string(),
         spec.site.clone(),
         spec.fqdn.clone(),
@@ -100,6 +124,9 @@ pub fn release_id(spec: &NativeDeploySpec) -> String {
         spec.health_path.clone(),
         entorno.join("\n"),
     ];
+    if let Some(tenant) = &spec.tenant {
+        partes.push(format!("tenant:{tenant}"));
+    }
     hash_plan(&partes)[..12].to_string()
 }
 
@@ -144,6 +171,16 @@ impl NativeDeploySpec {
             artifact_size,
             health_path,
             env,
+            tenant: None,
         })
+    }
+
+    /// Vincula el sitio a un tenant (PR-013): usuario y slice del tenant, arbol y datos propios.
+    pub fn con_tenant(mut self, tenant: Option<&str>) -> Result<Self, CoolifyError> {
+        self.tenant = match tenant {
+            Some(id) => Some(crate::services::pier_tenant::validar_tenant_id(id)?),
+            None => None,
+        };
+        Ok(self)
     }
 }

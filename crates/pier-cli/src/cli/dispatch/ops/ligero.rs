@@ -99,6 +99,8 @@ pub(super) async fn dispatch_lightweight_platform_ops(
         Command::ComposeDeploy(args) => dispatch_compose_deploy(args, config_path, json).await,
         Command::NativeDeploy(args) => dispatch_native_deploy(args, config_path, json).await,
         Command::MigrateStack(args) => dispatch_migrate_stack(args, config_path, json).await,
+        Command::TenantProvision(args) => dispatch_tenant_provision(args, config_path, json).await,
+        Command::TenantAudit(args) => dispatch_tenant_audit(args, config_path, json).await,
         _ => Err(CoolifyError::Validation("grupo lightweight platform ops invalido".into())),
     }
 }
@@ -117,6 +119,7 @@ async fn dispatch_compose_deploy(
         health_path,
         env,
         env_file,
+        tenant,
         dry_run,
         print_script,
     } = args;
@@ -131,6 +134,7 @@ async fn dispatch_compose_deploy(
             health_path: &health_path,
             env: &env,
             env_file: env_file.as_deref(),
+            tenant: tenant.as_deref(),
             dry_run,
             print_script,
             json,
@@ -153,6 +157,7 @@ async fn dispatch_native_deploy(
         health_path,
         env,
         env_file,
+        tenant,
         dry_run,
         print_script,
     } = args;
@@ -167,6 +172,7 @@ async fn dispatch_native_deploy(
             health_path: &health_path,
             env: &env,
             env_file: env_file.as_deref(),
+            tenant: tenant.as_deref(),
             dry_run,
             print_script,
             json,
@@ -218,6 +224,56 @@ async fn dispatch_migrate_stack(
             dns_ip: dns_ip.as_deref(),
             print_manifest,
             dry_run,
+            print_script,
+            json,
+        },
+    )
+    .await
+}
+
+async fn dispatch_tenant_provision(
+    args: crate::cli::TenantProvisionArgs,
+    config_path: &Path,
+    json: bool,
+) -> std::result::Result<(), CoolifyError> {
+    let crate::cli::TenantProvisionArgs {
+        target,
+        manifest,
+        tenant,
+        dry_run,
+        print_script,
+    } = args;
+    pier_coolify::commands::tenant::provision::execute(
+        &pier_coolify::commands::tenant::provision::ParamsTenantProvision {
+            config_path,
+            target_name: &target,
+            manifest_path: &manifest,
+            tenant: tenant.as_deref(),
+            dry_run,
+            print_script,
+            json,
+        },
+    )
+    .await
+}
+
+async fn dispatch_tenant_audit(
+    args: crate::cli::TenantAuditArgs,
+    config_path: &Path,
+    json: bool,
+) -> std::result::Result<(), CoolifyError> {
+    let crate::cli::TenantAuditArgs {
+        target,
+        manifest,
+        tenant,
+        print_script,
+    } = args;
+    pier_coolify::commands::tenant::audit::execute(
+        &pier_coolify::commands::tenant::audit::ParamsTenantAudit {
+            config_path,
+            target_name: &target,
+            manifest_path: &manifest,
+            tenant: tenant.as_deref(),
             print_script,
             json,
         },

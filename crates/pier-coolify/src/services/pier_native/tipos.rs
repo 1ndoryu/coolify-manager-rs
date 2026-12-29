@@ -30,6 +30,8 @@ pub struct NativeDeploySpec {
     pub health_path: String,
     /// Variables de entorno ordenadas por clave (nunca se imprimen valores).
     pub env: Vec<(String, String)>,
+    /// Tenant dueno del sitio (PR-013): usuario, slice, arbol y datos del tenant.
+    pub tenant: Option<String>,
 }
 
 /// Reporte de deploy nativo que ve el operador o agente.

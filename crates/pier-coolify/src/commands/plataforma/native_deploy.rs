@@ -22,6 +22,7 @@ pub struct ParamsNativeDeploy<'a> {
     pub health_path: &'a str,
     pub env: &'a [String],
     pub env_file: Option<&'a Path>,
+    pub tenant: Option<&'a str>,
     pub dry_run: bool,
     pub print_script: bool,
     pub json: bool,
@@ -36,7 +37,8 @@ pub async fn execute(p: &ParamsNativeDeploy<'_>) -> std::result::Result<(), Cool
         p.health_path,
         p.env,
         p.env_file,
-    )?;
+    )?
+    .con_tenant(p.tenant)?;
     if p.print_script {
         let release = pier_native::release_id(&spec);
         println!("{}", pier_native::build_deploy_script(&spec, &release));

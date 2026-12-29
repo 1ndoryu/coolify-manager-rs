@@ -192,6 +192,12 @@ pub enum Command {
     /// Migracion transaccional entre runtimes: Coolify/Contenedor/Nativo -> Compose o Nativo con corte y rollback (PR-012)
     MigrateStack(MigrateStackArgs),
 
+    /// Aprovisiona un tenant multi-cliente: usuario, arbol aislado, slice con cuotas y red Docker (PR-013)
+    TenantProvision(TenantProvisionArgs),
+
+    /// Audita el aislamiento de los tenants y cuenta accesos cruzados (S4, PR-013)
+    TenantAudit(TenantAuditArgs),
+
     /// Desinstala Coolify de un target remoto
     UninstallCoolify(UninstallCoolifyArgs),
 

@@ -299,6 +299,22 @@ fn parsear_par_env(linea: &str, numero: usize) -> Result<(String, String), Cooli
     Ok((clave.to_string(), valor.to_string()))
 }
 
+/// Directorio base del sitio en el host (`/srv/tenants/<id>/sites/<site>` si hay tenant).
+pub fn site_root_dir(spec: &ComposeDeploySpec) -> String {
+    match &spec.tenant {
+        Some(tenant) => format!("/srv/tenants/{tenant}/sites/{}", spec.site),
+        None => format!("/srv/hosting/{}", spec.site),
+    }
+}
+
+/// Directorio de datos del sitio (`/srv/tenants/<id>/data/<site>` si hay tenant).
+pub fn data_dir(spec: &ComposeDeploySpec) -> String {
+    match &spec.tenant {
+        Some(tenant) => format!("/srv/tenants/{tenant}/data/{}", spec.site),
+        None => format!("/srv/hosting/{}/data", spec.site),
+    }
+}
+
 /// Release id determinista (12 hex) de la especificacion completa.
 pub fn release_id(spec: &ComposeDeploySpec) -> String {
     let mut entorno: Vec<String> = spec
@@ -317,6 +333,9 @@ pub fn release_id(spec: &ComposeDeploySpec) -> String {
     ];
     if let Some(mount) = &spec.data_mount {
         partes.push(mount.clone());
+    }
+    if let Some(tenant) = &spec.tenant {
+        partes.push(format!("tenant:{tenant}"));
     }
     let completo = hash_plan(&partes);
     completo[..12].to_string()
@@ -342,6 +361,7 @@ impl ComposeDeploySpec {
             health_path: validar_health_path(health_path)?,
             env: parsear_env(env_items, env_file)?,
             data_mount: None,
+            tenant: None,
         })
     }
 
@@ -349,6 +369,15 @@ impl ComposeDeploySpec {
     pub fn con_data_mount(mut self, mount: Option<&str>) -> Result<Self, CoolifyError> {
         self.data_mount = match mount {
             Some(ruta) => Some(validar_data_mount(ruta)?),
+            None => None,
+        };
+        Ok(self)
+    }
+
+    /// Vincula el sitio a un tenant (PR-013): arbol propio, red aislada y cuotas.
+    pub fn con_tenant(mut self, tenant: Option<&str>) -> Result<Self, CoolifyError> {
+        self.tenant = match tenant {
+            Some(id) => Some(crate::services::pier_tenant::validar_tenant_id(id)?),
             None => None,
         };
         Ok(self)

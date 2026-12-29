@@ -6,7 +6,7 @@
  */
 
 use super::tipos::NativeDeploySpec;
-use super::validacion::release_id;
+use super::validacion::{release_id, site_root_dir, usuario_servicio};
 use pier_core::contract::{Plan, PlanAction};
 use pier_core::error::CoolifyError;
 
@@ -27,24 +27,29 @@ pub fn plan_deploy(spec: &NativeDeploySpec, target_name: &str) -> Result<Plan, C
         mutates: true,
         description,
     };
+    let ambito = match &spec.tenant {
+        Some(tenant) => format!(" (tenant {tenant}, slice pier-t-{tenant}.slice)"),
+        None => String::new(),
+    };
+    let usuario = usuario_servicio(spec);
     let acciones = vec![
         accion(
             format!("native:{}:release", spec.site),
             "native-release",
             format!(
-                "preparar release {release} con binario {} (sha256 {sha_corto}..., {} bytes) y {} variables de entorno en /srv/native/{}/releases/{release}",
+                "preparar release {release} con binario {} (sha256 {sha_corto}..., {} bytes) y {} variables de entorno en {}/releases/{release}{ambito}",
                 spec.binary,
                 spec.artifact_size,
                 spec.env.len(),
-                spec.site
+                site_root_dir(spec)
             ),
         ),
         accion(
             format!("native:{}:deploy", spec.site),
             "native-deploy",
             format!(
-                "crear usuario aislado pier-{}, instalar unidad systemd endurecida pier-{}@.service y arrancar la instancia {release} en un puerto libre 21000..23999 esperando healthcheck {}",
-                spec.site, spec.site, spec.health_path
+                "usar el usuario aislado {usuario}, instalar unidad systemd endurecida pier-{}@.service y arrancar la instancia {release} en un puerto libre 21000..23999 esperando healthcheck {}",
+                spec.site, spec.health_path
             ),
         ),
         accion(

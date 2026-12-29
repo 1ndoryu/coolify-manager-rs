@@ -10,6 +10,7 @@
  */
 
 use super::tipos::NativeDeploySpec;
+use super::validacion::{data_dir, site_root_dir, usuario_servicio};
 use crate::services::pier_compose::plantillas::{
     build_caddy_site, lineas_arranque_http, lineas_caddy_con, sh_quote, MARCA_PUERTO,
 };
@@ -44,16 +45,26 @@ pub fn build_release_env(spec: &NativeDeploySpec, release_id: &str) -> String {
 }
 
 /// Unidad systemd plantilla `pier-<site>@.service`: una instancia por release, endurecida.
+///
+/// Con tenant (PR-013) el servicio corre con el usuario del tenant y entra en
+/// su slice con cuotas; sin tenant conserva el usuario aislado `pier-<site>`.
 pub fn build_unit_template(spec: &NativeDeploySpec) -> String {
     let site = &spec.site;
+    let user = usuario_servicio(spec);
+    let slice = match &spec.tenant {
+        Some(tenant) => format!("Slice=pier-t-{tenant}.slice\n"),
+        None => String::new(),
+    };
+    let raiz = site_root_dir(spec);
+    let datos = data_dir(spec);
     format!(
-        "[Unit]\nDescription=Pier native {site} (%i)\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=simple\nUser=pier-{site}\nGroup=pier-{site}\nWorkingDirectory=/srv/native/{site}/releases/%i\nEnvironmentFile=/srv/native/{site}/releases/%i/.env\nExecStart=/srv/native/{site}/releases/%i/{binary}\nRestart=on-failure\nRestartSec=2\nNoNewPrivileges=true\nPrivateTmp=true\nPrivateDevices=true\nProtectSystem=strict\nProtectHome=true\nProtectKernelTunables=true\nProtectKernelModules=true\nProtectControlGroups=true\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX\nRestrictNamespaces=true\nLockPersonality=true\nCapabilityBoundingSet=\nAmbientCapabilities=\nSystemCallArchitectures=native\nUMask=0077\nReadWritePaths=/srv/native/{site}/data\nLimitNOFILE=65536\n\n[Install]\nWantedBy=multi-user.target\n",
+        "[Unit]\nDescription=Pier native {site} (%i)\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=simple\nUser={user}\nGroup={user}\n{slice}WorkingDirectory={raiz}/releases/%i\nEnvironmentFile={raiz}/releases/%i/.env\nExecStart={raiz}/releases/%i/{binary}\nRestart=on-failure\nRestartSec=2\nNoNewPrivileges=true\nPrivateTmp=true\nPrivateDevices=true\nProtectSystem=strict\nProtectHome=true\nProtectKernelTunables=true\nProtectKernelModules=true\nProtectControlGroups=true\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX\nRestrictNamespaces=true\nLockPersonality=true\nCapabilityBoundingSet=\nAmbientCapabilities=\nSystemCallArchitectures=native\nUMask=0077\nReadWritePaths={datos}\nLimitNOFILE=65536\n\n[Install]\nWantedBy=multi-user.target\n",
         binary = spec.binary,
     )
 }
 
 fn lineas_cabecera(spec: &NativeDeploySpec, release_id: &str) -> Vec<String> {
-    vec![
+    let mut lineas = vec![
         "set -euo pipefail".to_string(),
         format!("site={}", sh_quote(&spec.site)),
         format!("fqdn={}", sh_quote(&spec.fqdn)),
@@ -64,12 +75,27 @@ fn lineas_cabecera(spec: &NativeDeploySpec, release_id: &str) -> Vec<String> {
         "root=\"${PIER_ROOT:-}\"".to_string(),
         "health_retries=\"${PIER_HEALTH_RETRIES:-30}\"".to_string(),
         "health_interval=\"${PIER_HEALTH_INTERVAL:-1}\"".to_string(),
-        "site_root=\"$root/srv/native/$site\"".to_string(),
+    ];
+    match &spec.tenant {
+        Some(tenant) => lineas.extend([
+            format!("tenant={}", sh_quote(tenant)),
+            "tenant_root=\"$root/srv/tenants/$tenant\"".to_string(),
+            "site_root=\"$tenant_root/sites/$site\"".to_string(),
+            "data_dir=\"$tenant_root/data/$site\"".to_string(),
+            "user=\"pier-t-$tenant\"".to_string(),
+            "user_home=\"$tenant_root\"".to_string(),
+        ]),
+        None => lineas.extend([
+            "site_root=\"$root/srv/native/$site\"".to_string(),
+            "data_dir=\"$site_root/data\"".to_string(),
+            "user=\"pier-$site\"".to_string(),
+            "user_home=\"$site_root\"".to_string(),
+        ]),
+    }
+    lineas.extend([
         "release_dir=\"$site_root/releases/$release_id\"".to_string(),
         "current_link=\"$site_root/current\"".to_string(),
-        "data_dir=\"$site_root/data\"".to_string(),
         "incoming=\"$site_root/incoming/$release_id\"".to_string(),
-        "user=\"pier-$site\"".to_string(),
         "instance=\"pier-${site}@${release_id}.service\"".to_string(),
         "unit_dir=\"$root/etc/systemd/system\"".to_string(),
         "unit_file=\"$unit_dir/pier-${site}@.service\"".to_string(),
@@ -78,7 +104,8 @@ fn lineas_cabecera(spec: &NativeDeploySpec, release_id: &str) -> Vec<String> {
         "caddy_config=\"$root/etc/caddy/Caddyfile\"".to_string(),
         "emitir() { printf '%s=%s\\n' \"$1\" \"$2\"; }".to_string(),
         "mkdir -p \"$release_dir\" \"$site_root/incoming\" \"$data_dir\" \"$unit_dir\" \"$root/etc/caddy/sites-available\" \"$root/etc/caddy/sites-enabled\"".to_string(),
-    ]
+    ]);
+    lineas
 }
 
 fn lineas_idempotencia() -> Vec<String> {
@@ -143,7 +170,7 @@ fn lineas_preparacion(spec: &NativeDeploySpec, release_id: &str) -> Vec<String> 
         "  exit 0".to_string(),
         "fi".to_string(),
         "if ! id \"$user\" >/dev/null 2>&1; then".to_string(),
-        "  if ! useradd --system --no-create-home --home-dir \"$site_root\" --shell /usr/sbin/nologin \"$user\" >/dev/null 2>&1; then".to_string(),
+        "  if ! useradd --system --no-create-home --home-dir \"$user_home\" --shell /usr/sbin/nologin \"$user\" >/dev/null 2>&1; then".to_string(),
         "    emitir DEPLOY_STATUS failed".to_string(),
         "    emitir REASON useradd".to_string(),
         "    emitir RELEASE_ID \"$release_id\"".to_string(),
@@ -171,7 +198,7 @@ fn lineas_preparacion(spec: &NativeDeploySpec, release_id: &str) -> Vec<String> 
         ),
         "chmod 600 \"$release_dir/release.env\"".to_string(),
         format!(
-            "printf '%s' {} | base64 -d | sed \"s#/srv/native/#$root/srv/native/#g\" > \"$unit_file\"",
+            "printf '%s' {} | base64 -d | sed \"s#/srv/#$root/srv/#g\" > \"$unit_file\"",
             sh_quote(&b64(&unit))
         ),
         "chmod 644 \"$unit_file\"".to_string(),

@@ -27,13 +27,23 @@ fn b64(value: &str) -> String {
 pub fn build_compose_yaml(spec: &ComposeDeploySpec, release_id: &str) -> String {
     let volumenes = match &spec.data_mount {
         Some(mount) => format!(
-            "    volumes:\n      - /srv/hosting/{site}/data:{mount}\n",
-            site = spec.site
+            "    volumes:\n      - {}:{mount}\n",
+            super::validacion::data_dir(spec)
+        ),
+        None => String::new(),
+    };
+    let etiqueta_tenant = match &spec.tenant {
+        Some(tenant) => format!("      pier.tenant: \"{tenant}\"\n"),
+        None => String::new(),
+    };
+    let redes = match &spec.tenant {
+        Some(tenant) => format!(
+            "networks:\n  default:\n    name: pier-t-{tenant}\n    external: true\n"
         ),
         None => String::new(),
     };
     format!(
-        "services:\n  app:\n    image: {image}\n    restart: unless-stopped\n    env_file:\n      - .env\n    ports:\n      - '127.0.0.1:{MARCA_PUERTO}:{port}'\n{volumenes}    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q -O /dev/null http://127.0.0.1:{port}{path} || curl -fsS -o /dev/null http://127.0.0.1:{port}{path} || exit 1\"]\n      interval: 5s\n      timeout: 3s\n      retries: 5\n      start_period: 5s\n    labels:\n      pier.site: \"{site}\"\n      pier.release: \"{release}\"\n",
+        "services:\n  app:\n    image: {image}\n    restart: unless-stopped\n    env_file:\n      - .env\n    ports:\n      - '127.0.0.1:{MARCA_PUERTO}:{port}'\n{volumenes}    healthcheck:\n      test: [\"CMD-SHELL\", \"wget -q -O /dev/null http://127.0.0.1:{port}{path} || curl -fsS -o /dev/null http://127.0.0.1:{port}{path} || exit 1\"]\n      interval: 5s\n      timeout: 3s\n      retries: 5\n      start_period: 5s\n    labels:\n      pier.site: \"{site}\"\n      pier.release: \"{release}\"\n{etiqueta_tenant}{redes}",
         image = spec.image,
         port = spec.container_port,
         path = spec.health_path,
@@ -75,7 +85,7 @@ pub fn build_caddy_site(fqdn: &str) -> String {
 }
 
 fn lineas_cabecera(spec: &ComposeDeploySpec, release_id: &str) -> Vec<String> {
-    vec![
+    let mut lineas = vec![
         "set -euo pipefail".to_string(),
         format!("site={}", sh_quote(&spec.site)),
         format!("fqdn={}", sh_quote(&spec.fqdn)),
@@ -89,7 +99,21 @@ fn lineas_cabecera(spec: &ComposeDeploySpec, release_id: &str) -> Vec<String> {
         "root=\"${PIER_ROOT:-}\"".to_string(),
         "health_retries=\"${PIER_HEALTH_RETRIES:-30}\"".to_string(),
         "health_interval=\"${PIER_HEALTH_INTERVAL:-1}\"".to_string(),
-        "site_root=\"$root/srv/hosting/$site\"".to_string(),
+    ];
+    match &spec.tenant {
+        Some(tenant) => lineas.extend([
+            format!("tenant={}", sh_quote(tenant)),
+            "umask 027".to_string(),
+            "tenant_root=\"$root/srv/tenants/$tenant\"".to_string(),
+            "site_root=\"$tenant_root/sites/$site\"".to_string(),
+            "data_dir=\"$tenant_root/data/$site\"".to_string(),
+        ]),
+        None => lineas.extend([
+            "site_root=\"$root/srv/hosting/$site\"".to_string(),
+            "data_dir=\"$site_root/data\"".to_string(),
+        ]),
+    }
+    lineas.extend([
         "release_dir=\"$site_root/releases/$release_id\"".to_string(),
         "current_link=\"$site_root/current\"".to_string(),
         "caddy_available=\"$root/etc/caddy/sites-available/$site.caddy\"".to_string(),
@@ -106,8 +130,9 @@ fn lineas_cabecera(spec: &ComposeDeploySpec, release_id: &str) -> Vec<String> {
         "  fi".to_string(),
         "}".to_string(),
         "emitir() { printf '%s=%s\\n' \"$1\" \"$2\"; }".to_string(),
-        "mkdir -p \"$release_dir\" \"$site_root/data\" \"$root/etc/caddy/sites-available\" \"$root/etc/caddy/sites-enabled\"".to_string(),
-    ]
+        "mkdir -p \"$release_dir\" \"$data_dir\" \"$root/etc/caddy/sites-available\" \"$root/etc/caddy/sites-enabled\"".to_string(),
+    ]);
+    lineas
 }
 
 fn lineas_idempotencia() -> Vec<String> {
@@ -165,7 +190,7 @@ fn lineas_escritura(spec: &ComposeDeploySpec, release_id: &str) -> Vec<String> {
         "  rm -f \"$caddy_backup\"".to_string(),
         "fi".to_string(),
         format!(
-            "printf '%s' {} | base64 -d | sed \"s/{MARCA_PUERTO}/$port/g; s#/srv/hosting/#$root/srv/hosting/#g\" > \"$release_dir/compose.yml\"",
+            "printf '%s' {} | base64 -d | sed \"s/{MARCA_PUERTO}/$port/g; s#/srv/#$root/srv/#g\" > \"$release_dir/compose.yml\"",
             sh_quote(&b64(&compose))
         ),
         format!(

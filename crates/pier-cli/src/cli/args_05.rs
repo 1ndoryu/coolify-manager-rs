@@ -93,6 +93,10 @@ pub struct ComposeDeployArgs {
     #[arg(long)]
     pub env_file: Option<PathBuf>,
 
+    /// Tenant dueno del sitio ([[tenants]] de pier.toml): arbol, red y cuotas propias (PR-013)
+    #[arg(long)]
+    pub tenant: Option<String>,
+
     /// Calcula el plan verificable sin tocar el host
     #[arg(long, default_value_t = false)]
     pub dry_run: bool,
@@ -135,6 +139,10 @@ pub struct NativeDeployArgs {
     /// Archivo local .env con lineas CLAVE=VALOR
     #[arg(long)]
     pub env_file: Option<PathBuf>,
+
+    /// Tenant dueno del sitio ([[tenants]] de pier.toml): usuario, slice, arbol y datos propios (PR-013)
+    #[arg(long)]
+    pub tenant: Option<String>,
 
     /// Calcula el plan verificable sin tocar el host
     #[arg(long, default_value_t = false)]
@@ -212,6 +220,48 @@ pub struct MigrateStackArgs {
     pub dry_run: bool,
 
     /// Imprime el script remoto determinista (auditoria/sandbox) sin ejecutarlo
+    #[arg(long, default_value_t = false)]
+    pub print_script: bool,
+}
+
+#[derive(Args)]
+pub struct TenantProvisionArgs {
+    /// Target definido en settings.json
+    #[arg(long)]
+    pub target: String,
+
+    /// Manifiesto pier.toml con [[tenants]] y [[sites]]
+    #[arg(long, default_value = "pier.toml")]
+    pub manifest: PathBuf,
+
+    /// Id del tenant a aprovisionar (obligatorio si el manifiesto declara varios)
+    #[arg(long)]
+    pub tenant: Option<String>,
+
+    /// Calcula el plan verificable sin tocar el host
+    #[arg(long, default_value_t = false)]
+    pub dry_run: bool,
+
+    /// Imprime el script remoto determinista (auditoria/sandbox) sin ejecutarlo
+    #[arg(long, default_value_t = false)]
+    pub print_script: bool,
+}
+
+#[derive(Args)]
+pub struct TenantAuditArgs {
+    /// Target definido en settings.json
+    #[arg(long)]
+    pub target: String,
+
+    /// Manifiesto pier.toml con [[tenants]] y [[sites]]
+    #[arg(long, default_value = "pier.toml")]
+    pub manifest: PathBuf,
+
+    /// Id del tenant a auditar (por defecto, todos los del manifiesto)
+    #[arg(long)]
+    pub tenant: Option<String>,
+
+    /// Imprime el script remoto de auditoria (auditoria/sandbox) sin ejecutarlo
     #[arg(long, default_value_t = false)]
     pub print_script: bool,
 }

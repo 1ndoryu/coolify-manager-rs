@@ -9,7 +9,9 @@
 # endurecido, usuario aislado, releases inmutables, proxy TLS, rollback con
 # shims de useradd/id/chown/systemctl/caddy) + migracion pier-migrate (PR-012:
 # contenedor->nativo, nativo->compose, idempotencia, rollbacks y corte DNS con
-# shims de docker/systemd/caddy) + limpieza.
+# shims de docker/systemd/caddy) + multi-tenant pier-tenant (PR-013: 2 tenants
+# aislados, S4 = 0 cruces y controles negativos con shims de
+# id/getent/useradd/chown/stat/su/docker/systemctl) + limpieza.
 #
 # Variables:
 #   PIER_BIN   ruta al binario a probar (si falta, busca en target/ y /content/target/)
@@ -442,14 +444,16 @@ else
 fi
 rm -rf "$CERO/config"
 
-# --- 4. Deploy pier-compose (PR-010) + pier-native (PR-011) + pier-migrate (PR-012) ---
-paso 4/6 "deploy pier-compose + pier-native + pier-migrate + healthcheck + idempotencia + rollback"
+# --- 4. Deploy pier-compose (PR-010) + pier-native (PR-011) + pier-migrate (PR-012) + pier-tenant (PR-013) ---
+paso 4/6 "deploy pier-compose + pier-native + pier-migrate + pier-tenant (S4) + healthcheck + idempotencia + rollback"
 source "$(dirname "$0")/canario-compose.sh"
 e2e_pier_compose
 source "$(dirname "$0")/canario-native.sh"
 e2e_pier_native
 source "$(dirname "$0")/canario-migrate.sh"
 e2e_pier_migrate
+source "$(dirname "$0")/canario-tenant.sh"
+e2e_pier_tenant
 
 # --- 5. Limpieza ------------------------------------------------------------
 paso 5/6 "limpieza"

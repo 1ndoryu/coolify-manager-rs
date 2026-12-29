@@ -132,6 +132,23 @@ S6_TOOLS_BYTES="$(wc -c <"$TMP/mcp.out" | tr -d ' ')"
 S6_INIT_BYTES="$(head -1 "$TMP/mcp.out" | wc -c | tr -d ' ')"
 S6_TOOLS_TOKENS="$(( S6_TOOLS_BYTES / 4 ))"
 
+# --- S4: aislamiento multi-tenant (2 tenants, 0 cruces entre ellos) ---------
+S4="pendiente"
+if "$BIN" tenant-audit --help >/dev/null 2>&1; then
+  S4="$(bash -c '
+    ok() { :; }
+    fallo() { echo "$1" >&2; exit 1; }
+    bloqueado() { :; }
+    pendiente() { :; }
+    BIN="$1"; SANDBOX="$2"; CERO="$3"
+    source "$4"
+    e2e_pier_tenant >/dev/null 2>&1 || exit 1
+    cat "$SANDBOX/s4-crossings" 2>/dev/null || echo error
+  ' _s4 "$BIN" "$TMP/s4" "$CERO" "$(dirname "$0")/canario-tenant.sh" 2>/dev/null || echo error)"
+fi
+S4_JSON="null"
+case "$S4" in ''|*[!0-9]*) ;; *) S4_JSON="$S4" ;; esac
+
 # --- Salida -----------------------------------------------------------------
 {
   echo "## bench-v1 — linea base"
@@ -153,7 +170,7 @@ S6_TOOLS_TOKENS="$(( S6_TOOLS_BYTES / 4 ))"
   echo "| S1 fugas de secretos | $S1 | salidas de --version/--help/--mcp |"
   echo "| S2 idempotencia 2a corrida | pendiente | pier-compose listo (PR-010); falta host Docker real (PR-014) |"
   echo "| S3 recuperacion tras fallo | pendiente | pier-compose listo (PR-010); falta host Docker real (PR-014) |"
-  echo "| S4 aislamiento multi-tenant | pendiente | PR-013 |"
+  echo "| S4 aislamiento multi-tenant | $S4 | 2 tenants (acme nativo, globex compose), cruces entre tenants |"
   echo "| S5 tamano binario release | $S5_MB MB | $BIN_BYTES bytes |"
   echo "| S5 RAM pico cliente | $S5_RSS_KB KB | $S5_RSS_NOTA |"
   echo "| S5 overhead residente host | 0 procesos | sin daemon |"
@@ -162,6 +179,6 @@ S6_TOOLS_TOKENS="$(( S6_TOOLS_BYTES / 4 ))"
   echo "| S6 \`--json\` plan | $S6_JSON_BYTES bytes | salida compacta del contrato |"
   echo ""
   echo '```json'
-  echo "{\"fecha\":\"$FECHA\",\"commit\":\"$COMMIT\",\"hardware\":\"$HARDWARE\",\"binario\":\"$VERSION_TXT\",\"L1_ms\":\"$L1\",\"L2_ms\":\"$L2\",\"L3\":null,\"L4\":null,\"L5\":null,\"L6\":null,\"L7\":null,\"S1\":$S1,\"S2\":null,\"S3\":null,\"S4\":null,\"S5_binario_mb\":$S5_MB,\"S5_binario_bytes\":$BIN_BYTES,\"S5_rss_kb\":\"$S5_RSS_KB\",\"S5_overhead_host\":0,\"S6_tools_list_bytes\":$S6_TOOLS_BYTES,\"S6_tools_list_tokens\":$S6_TOOLS_TOKENS,\"S6_initialize_bytes\":$S6_INIT_BYTES,\"S6_json_bytes\":$S6_JSON_BYTES}"
+  echo "{\"fecha\":\"$FECHA\",\"commit\":\"$COMMIT\",\"hardware\":\"$HARDWARE\",\"binario\":\"$VERSION_TXT\",\"L1_ms\":\"$L1\",\"L2_ms\":\"$L2\",\"L3\":null,\"L4\":null,\"L5\":null,\"L6\":null,\"L7\":null,\"S1\":$S1,\"S2\":null,\"S3\":null,\"S4\":$S4_JSON,\"S5_binario_mb\":$S5_MB,\"S5_binario_bytes\":$BIN_BYTES,\"S5_rss_kb\":\"$S5_RSS_KB\",\"S5_overhead_host\":0,\"S6_tools_list_bytes\":$S6_TOOLS_BYTES,\"S6_tools_list_tokens\":$S6_TOOLS_TOKENS,\"S6_initialize_bytes\":$S6_INIT_BYTES,\"S6_json_bytes\":$S6_JSON_BYTES}"
   echo '```'
 } | tee "${OUT:-/dev/stdout}"

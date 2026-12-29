@@ -25,6 +25,46 @@ pub struct Manifest {
     /// Sitios declarados sobre esos servidores.
     #[serde(default)]
     pub sites: Vec<Site>,
+    /// Tenants multi-cliente declarados (PR-013).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tenants: Vec<Tenant>,
+}
+
+/// Rango valido de CPU del tenant en porcentaje de un nucleo.
+pub const TENANT_CPU_PCT: (u32, u32) = (5, 800);
+/// Rango valido de memoria del tenant en MiB.
+pub const TENANT_MEMORY_MB: (u64, u64) = (32, 65536);
+/// Rango valido de tareas del slice del tenant.
+pub const TENANT_TASKS_MAX: (u32, u32) = (8, 4096);
+/// Rango valido del presupuesto de disco del tenant en MiB.
+pub const TENANT_DISK_MB: (u64, u64) = (1, 1048576);
+
+/// Tenant multi-cliente: agrupa los sitios de un cliente en un host con su
+/// propia frontera de aislamiento (usuario Linux, red Docker, slice systemd con
+/// cuotas y backups segregados).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tenant {
+    /// Identificador unico (`[a-z0-9][a-z0-9-]{1,23}`, sin guion final).
+    pub id: String,
+    /// Nombre legible del cliente.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Cuota de CPU en porcentaje de un nucleo (5..=800; por defecto 100).
+    #[serde(default = "default_cpu_pct")]
+    pub cpu_pct: u32,
+    /// Memoria maxima en MiB (32..=65536; por defecto 512).
+    #[serde(default = "default_memory_mb")]
+    pub memory_mb: u64,
+    /// Tareas maximas del slice (8..=4096; por defecto 128).
+    #[serde(default = "default_tasks_max")]
+    pub tasks_max: u32,
+    /// Presupuesto de disco en MiB (1..=1048576; por defecto 1024).
+    #[serde(default = "default_disk_mb")]
+    pub disk_mb: u64,
+    /// Sitios del manifiesto que pertenecen al tenant (al menos uno).
+    #[serde(default)]
+    pub sites: Vec<String>,
 }
 
 /// Servidor del inventario portable.
@@ -301,6 +341,22 @@ pub struct SiteNative {
 
 pub(super) fn default_ssh_port() -> u16 {
     22
+}
+
+fn default_cpu_pct() -> u32 {
+    100
+}
+
+fn default_memory_mb() -> u64 {
+    512
+}
+
+fn default_tasks_max() -> u32 {
+    128
+}
+
+fn default_disk_mb() -> u64 {
+    1024
 }
 
 fn default_true() -> bool {

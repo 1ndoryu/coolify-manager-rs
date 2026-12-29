@@ -56,7 +56,9 @@ pub(super) async fn dispatch_coolify_platform_ops(
         | Command::LightSite(crate::cli::LightSiteArgs { .. })
         | Command::ComposeDeploy(crate::cli::ComposeDeployArgs { .. })
         | Command::NativeDeploy(crate::cli::NativeDeployArgs { .. })
-        | Command::MigrateStack(crate::cli::MigrateStackArgs { .. })) => {
+        | Command::MigrateStack(crate::cli::MigrateStackArgs { .. })
+        | Command::TenantProvision(crate::cli::TenantProvisionArgs { .. })
+        | Command::TenantAudit(crate::cli::TenantAuditArgs { .. })) => {
             ligero::dispatch_lightweight_platform_ops(command, config_path, json).await
         }
         Command::UninstallCoolify(crate::cli::UninstallCoolifyArgs {

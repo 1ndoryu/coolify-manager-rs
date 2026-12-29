@@ -64,6 +64,7 @@ fn manifiesto_valido() -> Manifest {
             compose: None,
             native: None,
         }],
+        tenants: Vec::new(),
     }
 }
 
@@ -374,4 +375,126 @@ fn rutas_portables_rechazan_unidad_windows_y_punto_doble() {
     assert!(es_ruta_absoluta("/srv/blog/releases"));
     assert!(!es_ruta_absoluta("/srv/../etc"));
     assert!(!es_ruta_absoluta("srv/blog"));
+}
+
+const BASE_TENANTS: &str = r#"
+version = 1
+
+[[servers]]
+name = "principal"
+host = "203.0.113.10"
+user = "deploy"
+
+[[sites]]
+name = "blog"
+server = "principal"
+runtime = "native"
+domain = "blog.ejemplo.test"
+
+[sites.native]
+service_name = "pier-blog@.service"
+release_dir = "/srv/native/blog"
+binary = "app"
+
+[[sites]]
+name = "tienda"
+server = "principal"
+runtime = "compose"
+domain = "tienda.ejemplo.test"
+
+[sites.compose]
+image = "ghcr.io/acme/tienda:1.0.0"
+service = "app"
+"#;
+
+#[test]
+fn tenants_validos_se_parsean_y_sobreviven_ida_y_vuelta() {
+    let raw = format!(
+        "{BASE_TENANTS}\n[[tenants]]\nid = \"acme\"\nname = \"Acme\"\ncpu_pct = 150\nmemory_mb = 512\ntasks_max = 128\ndisk_mb = 2048\nsites = [\"blog\"]\n\n[[tenants]]\nid = \"globex-2\"\nsites = [\"tienda\"]\n"
+    );
+    let manifest = Manifest::parse(&raw).unwrap();
+    assert_eq!(manifest.tenants.len(), 2);
+    let acme = &manifest.tenants[0];
+    assert_eq!(acme.id, "acme");
+    assert_eq!(acme.name.as_deref(), Some("Acme"));
+    assert_eq!(acme.cpu_pct, 150);
+    assert_eq!(acme.memory_mb, 512);
+    assert_eq!(acme.tasks_max, 128);
+    assert_eq!(acme.disk_mb, 2048);
+    assert_eq!(acme.sites, vec!["blog".to_string()]);
+    let globex = &manifest.tenants[1];
+    assert_eq!(globex.name, None);
+    assert_eq!(globex.cpu_pct, 100);
+    assert_eq!(globex.memory_mb, 512);
+    assert_eq!(globex.tasks_max, 128);
+    assert_eq!(globex.disk_mb, 1024);
+    let toml = to_toml(&manifest).unwrap();
+    let vuelta = Manifest::parse(&toml).unwrap();
+    assert_eq!(vuelta.tenants, manifest.tenants);
+}
+
+#[test]
+fn tenants_invalidos_se_rechazan_sin_eco() {
+    let casos = [
+        ("id = \"Acme\"\nsites = [\"blog\"]", "id invalido"),
+        ("id = \"acme-\"\nsites = [\"blog\"]", "id invalido"),
+        ("id = \"acme\"\nsites = []", "al menos un sitio"),
+        ("id = \"acme\"\nsites = [\"blog\", \"blog\"]", "repetido"),
+        ("id = \"acme\"\nsites = [\"fantasma\"]", "no existe"),
+        ("id = \"acme\"\ncpu_pct = 900\nsites = [\"blog\"]", "cpu_pct"),
+        ("id = \"acme\"\nmemory_mb = 8\nsites = [\"blog\"]", "memory_mb"),
+        ("id = \"acme\"\ntasks_max = 1\nsites = [\"blog\"]", "tasks_max"),
+        ("id = \"acme\"\ndisk_mb = 0\nsites = [\"blog\"]", "disk_mb"),
+        ("id = \"acme\"\nname = \" \"\nsites = [\"blog\"]", "name"),
+    ];
+    for (bloque, esperado) in casos {
+        let raw = format!("{BASE_TENANTS}\n[[tenants]]\n{bloque}\n");
+        let error = Manifest::parse(&raw).unwrap_err();
+        let texto = error.to_string();
+        assert!(texto.contains(esperado), "esperaba '{esperado}' en: {texto}");
+    }
+}
+
+#[test]
+fn tenants_rechazan_duplicados_cruces_y_coolify() {
+    let raw = format!(
+        "{BASE_TENANTS}\n[[tenants]]\nid = \"acme\"\nsites = [\"blog\"]\n\n[[tenants]]\nid = \"acme\"\nsites = [\"tienda\"]\n"
+    );
+    let error = Manifest::parse(&raw).unwrap_err();
+    assert!(error.to_string().contains("duplicado"));
+
+    let raw = format!(
+        "{BASE_TENANTS}\n[[tenants]]\nid = \"acme\"\nsites = [\"blog\"]\n\n[[tenants]]\nid = \"globex\"\nsites = [\"blog\"]\n"
+    );
+    let error = Manifest::parse(&raw).unwrap_err();
+    assert!(error.to_string().contains("asignado a los tenants"));
+
+    let coolify = r#"
+version = 1
+
+[[servers]]
+name = "principal"
+host = "203.0.113.10"
+user = "deploy"
+
+[servers.coolify]
+base_url = "http://203.0.113.10:8000"
+api_token = "env:TOK"
+
+[[sites]]
+name = "blog"
+server = "principal"
+runtime = "coolify"
+domain = "blog.ejemplo.test"
+
+[sites.coolify]
+project_uuid = "proj-1"
+server_uuid = "srv-1"
+
+[[tenants]]
+id = "acme"
+sites = ["blog"]
+"#;
+    let error = Manifest::parse(coolify).unwrap_err();
+    assert!(error.to_string().contains("runtime = \"coolify\""));
 }

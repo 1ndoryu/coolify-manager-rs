@@ -146,6 +146,7 @@ fn compose_deploy(dry_run: bool, print_script: bool) -> Command {
         health_path: "/salud".into(),
         env: vec!["APP_ENV=produccion".into()],
         env_file: None,
+        tenant: None,
         dry_run,
         print_script,
     })
@@ -185,6 +186,7 @@ fn native_deploy(dry_run: bool, print_script: bool) -> Command {
         health_path: "/salud".into(),
         env: vec!["APP_ENV=produccion".into()],
         env_file: None,
+        tenant: None,
         dry_run,
         print_script,
     })
@@ -263,4 +265,49 @@ fn migrate_stack_es_mutacion_salvo_dry_run_o_print() {
     ]);
     assert!(verificar(Some(&migrate_stack(true, false, false)), &args, &Aprobacion::nueva(false, None)).is_ok());
     assert!(verificar(Some(&real), &args, &Aprobacion::nueva(false, None)).is_err());
+}
+
+fn tenant_provision(dry_run: bool, print_script: bool) -> Command {
+    Command::TenantProvision(crate::cli::TenantProvisionArgs {
+        target: "default".into(),
+        manifest: PathBuf::from("pier.toml"),
+        tenant: Some("acme".into()),
+        dry_run,
+        print_script,
+    })
+}
+
+#[test]
+fn tenant_provision_es_mutacion_salvo_dry_run_o_print_script() {
+    let real = tenant_provision(false, false);
+    assert_eq!(clase(&real), Clase::Mutacion);
+    assert_eq!(nombre(&real), "tenant-provision");
+    assert!(!es_dry_run(&real));
+    assert!(es_dry_run(&tenant_provision(true, false)));
+    assert!(es_dry_run(&tenant_provision(false, true)));
+    let args = argv(&[
+        "tenant-provision",
+        "--target",
+        "default",
+        "--manifest",
+        "pier.toml",
+        "--tenant",
+        "acme",
+    ]);
+    assert!(verificar(Some(&real), &args, &Aprobacion::nueva(false, None)).is_err());
+    assert!(verificar(Some(&tenant_provision(true, false)), &args, &Aprobacion::nueva(false, None)).is_ok());
+}
+
+#[test]
+fn tenant_audit_es_lectura_y_no_exige_aprobacion() {
+    let audit = Command::TenantAudit(crate::cli::TenantAuditArgs {
+        target: "default".into(),
+        manifest: PathBuf::from("pier.toml"),
+        tenant: None,
+        print_script: false,
+    });
+    assert_eq!(clase(&audit), Clase::Lectura);
+    assert_eq!(nombre(&audit), "tenant-audit");
+    let args = argv(&["tenant-audit", "--target", "default", "--manifest", "pier.toml"]);
+    assert!(verificar(Some(&audit), &args, &Aprobacion::nueva(false, None)).is_ok());
 }

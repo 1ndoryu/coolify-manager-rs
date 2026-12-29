@@ -11,6 +11,7 @@ pub mod lightweight_runtime_manager;
 pub mod pier_compose;
 pub mod pier_migrate;
 pub mod pier_native;
+pub mod pier_tenant;
 pub mod pre_deploy_safety;
 #[path = "gestores/migration_manager.rs"]
 pub mod migration_manager;

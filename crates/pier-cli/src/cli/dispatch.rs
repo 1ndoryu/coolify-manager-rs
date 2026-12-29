@@ -101,7 +101,9 @@ async fn dispatch_command(
             | Command::DbCompare(crate::cli::DbCompareArgs { .. })
             | Command::ComposeDeploy(crate::cli::ComposeDeployArgs { .. })
             | Command::NativeDeploy(crate::cli::NativeDeployArgs { .. })
-            | Command::MigrateStack(crate::cli::MigrateStackArgs { .. })),
+            | Command::MigrateStack(crate::cli::MigrateStackArgs { .. })
+            | Command::TenantProvision(crate::cli::TenantProvisionArgs { .. })
+            | Command::TenantAudit(crate::cli::TenantAuditArgs { .. })),
         ) => dispatch_ops_commands(command, config_path, json)
             .await
             .map(|()| ExitCode::Ok),

@@ -82,6 +82,7 @@ pub fn from_settings(settings: &Settings) -> Manifest {
         version: SCHEMA_VERSION,
         servers: servidores,
         sites,
+        tenants: Vec::new(),
     }
 }
 

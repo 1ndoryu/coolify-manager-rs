@@ -148,10 +148,38 @@ fn data_mount_anade_volumen_al_compose_y_entra_en_el_release_id() {
     assert!(base.clone().con_data_mount(Some("/")).is_err());
     let id = release_id(&con_datos);
     let script = build_deploy_script(&con_datos, &id);
-    assert!(script.contains("mkdir -p \"$release_dir\" \"$site_root/data\""));
+    assert!(script.contains("mkdir -p \"$release_dir\" \"$data_dir\""));
     let embebido = blob_de(&script, "> \"$release_dir/compose.yml\"");
     assert!(embebido.contains("/srv/hosting/blog/data:/data"), "{embebido}");
-    assert!(script.contains("s#/srv/hosting/#$root/srv/hosting/#g"));
+    assert!(script.contains("s#/srv/#$root/srv/#g"));
+}
+
+#[test]
+fn tenant_aisla_arbol_red_y_release() {
+    let base = spec();
+    let con_tenant = base.clone().con_tenant(Some("acme")).unwrap();
+    assert_ne!(release_id(&base), release_id(&con_tenant));
+    let compose = build_compose_yaml(&con_tenant, "abc123def456");
+    assert!(compose.contains("      pier.tenant: \"acme\"\n"), "{compose}");
+    assert!(compose.contains("networks:\n  default:\n    name: pier-t-acme\n    external: true\n"), "{compose}");
+    assert!(!build_compose_yaml(&base, "abc123def456").contains("networks:"));
+    let con_datos = con_tenant.clone().con_data_mount(Some("/data")).unwrap();
+    let yaml = build_compose_yaml(&con_datos, "abc123def456");
+    assert!(yaml.contains("- /srv/tenants/acme/data/blog:/data\n"), "{yaml}");
+    let id = release_id(&con_datos);
+    let script = build_deploy_script(&con_datos, &id);
+    assert!(script.contains("tenant='acme'"));
+    assert!(script.contains("umask 027"));
+    assert!(script.contains("tenant_root=\"$root/srv/tenants/$tenant\""));
+    assert!(script.contains("site_root=\"$tenant_root/sites/$site\""));
+    assert!(script.contains("data_dir=\"$tenant_root/data/$site\""));
+    let embebido = blob_de(&script, "> \"$release_dir/compose.yml\"");
+    assert!(embebido.contains("/srv/tenants/acme/data/blog:/data"), "{embebido}");
+    assert!(script.contains("s#/srv/#$root/srv/#g"));
+    let sin_tenant = build_deploy_script(&base, &release_id(&base));
+    assert!(!sin_tenant.contains("tenant_root="));
+    assert!(base.clone().con_tenant(Some("Acme")).is_err());
+    assert!(base.clone().con_tenant(Some("acme-")).is_err());
 }
 
 fn blob_de(script: &str, marca: &str) -> String {

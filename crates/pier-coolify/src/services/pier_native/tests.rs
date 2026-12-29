@@ -248,3 +248,48 @@ fn plan_tiene_cuatro_acciones_sin_filtrar_entorno() {
     assert!(!json.contains("clave-db-1"));
     assert!(json.contains(&release_id(&spec)));
 }
+
+#[test]
+fn tenant_usa_usuario_slice_y_arbol_del_tenant() {
+    let base = spec();
+    let con_tenant = base.clone().con_tenant(Some("acme")).unwrap();
+    assert_ne!(release_id(&base), release_id(&con_tenant));
+    let unit = build_unit_template(&con_tenant);
+    for esperado in [
+        "User=pier-t-acme",
+        "Group=pier-t-acme",
+        "Slice=pier-t-acme.slice",
+        "WorkingDirectory=/srv/tenants/acme/sites/blog/releases/%i",
+        "EnvironmentFile=/srv/tenants/acme/sites/blog/releases/%i/.env",
+        "ExecStart=/srv/tenants/acme/sites/blog/releases/%i/app",
+        "ReadWritePaths=/srv/tenants/acme/data/blog",
+    ] {
+        assert!(unit.contains(esperado), "falta en la unidad: {esperado}");
+    }
+    assert!(!unit.contains("User=pier-blog"));
+    assert!(!build_unit_template(&base).contains("Slice="));
+    let release = release_id(&con_tenant);
+    let script = build_deploy_script(&con_tenant, &release);
+    for esperado in [
+        "tenant='acme'",
+        "tenant_root=\"$root/srv/tenants/$tenant\"",
+        "site_root=\"$tenant_root/sites/$site\"",
+        "data_dir=\"$tenant_root/data/$site\"",
+        "user=\"pier-t-$tenant\"",
+        "user_home=\"$tenant_root\"",
+        "useradd --system --no-create-home --home-dir \"$user_home\"",
+        "s#/srv/#$root/srv/#g",
+        "chown \"$user:$user\" \"$data_dir\"",
+    ] {
+        assert!(script.contains(esperado), "falta en el script: {esperado}");
+    }
+    let sin_tenant = build_deploy_script(&base, &release_id(&base));
+    assert!(sin_tenant.contains("user=\"pier-$site\""));
+    assert!(sin_tenant.contains("user_home=\"$site_root\""));
+    assert!(!sin_tenant.contains("tenant_root="));
+    assert!(base.clone().con_tenant(Some("acme-")).is_err());
+    let plan = plan_deploy(&con_tenant, "default").unwrap();
+    let json = plan.to_json_compact().unwrap();
+    assert!(json.contains("pier-t-acme.slice"));
+    assert!(!json.contains("clave-db-1"));
+}
