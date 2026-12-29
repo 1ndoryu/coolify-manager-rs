@@ -101,3 +101,46 @@ pub struct ComposeDeployArgs {
     #[arg(long, default_value_t = false)]
     pub print_script: bool,
 }
+
+#[derive(Args)]
+pub struct NativeDeployArgs {
+    /// Target definido en settings.json
+    #[arg(long)]
+    pub target: String,
+
+    /// Nombre del sitio (directorio bajo /srv/native)
+    #[arg(long)]
+    pub site: String,
+
+    /// Dominio publico servido por Caddy (TLS automatico)
+    #[arg(long)]
+    pub domain: String,
+
+    /// Ruta local del binario/artefacto a desplegar (se hashea en el release id)
+    #[arg(long)]
+    pub artifact: PathBuf,
+
+    /// Nombre del binario dentro del release (por defecto, el nombre del archivo)
+    #[arg(long)]
+    pub binary: Option<String>,
+
+    /// Ruta HTTP del healthcheck
+    #[arg(long, default_value = "/")]
+    pub health_path: String,
+
+    /// Variable de entorno CLAVE=VALOR (repetible; gana sobre --env-file)
+    #[arg(long = "env", value_name = "CLAVE=VALOR")]
+    pub env: Vec<String>,
+
+    /// Archivo local .env con lineas CLAVE=VALOR
+    #[arg(long)]
+    pub env_file: Option<PathBuf>,
+
+    /// Calcula el plan verificable sin tocar el host
+    #[arg(long, default_value_t = false)]
+    pub dry_run: bool,
+
+    /// Imprime el script remoto determinista (auditoria/sandbox) sin ejecutarlo
+    #[arg(long, default_value_t = false)]
+    pub print_script: bool,
+}

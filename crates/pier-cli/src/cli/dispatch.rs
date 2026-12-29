@@ -99,7 +99,8 @@ async fn dispatch_command(
             | Command::DbCheck(crate::cli::DbCheckArgs { .. })
             | Command::DbMigrate(crate::cli::DbMigrateArgs { .. })
             | Command::DbCompare(crate::cli::DbCompareArgs { .. })
-            | Command::ComposeDeploy(crate::cli::ComposeDeployArgs { .. })),
+            | Command::ComposeDeploy(crate::cli::ComposeDeployArgs { .. })
+            | Command::NativeDeploy(crate::cli::NativeDeployArgs { .. })),
         ) => dispatch_ops_commands(command, config_path, json)
             .await
             .map(|()| ExitCode::Ok),

@@ -5,8 +5,9 @@
 # scripts/canario/canario-sandbox.sh`), nunca contra la VPS de produccion.
 # Cubre: perfil cero-config en Linux + contrato JSON/guardrail/MCP + deploy
 # pier-compose (PR-010: azul/verde, healthcheck, idempotencia, rollback
-# automatico con shims de docker/caddy) + limpieza.
-# El deploy pier-native (PR-011) queda PENDIENTE hasta que exista su motor.
+# automatico con shims de docker/caddy) + deploy pier-native (PR-011: systemd
+# endurecido, usuario aislado, releases inmutables, proxy TLS, rollback con
+# shims de useradd/id/chown/systemctl/caddy) + limpieza.
 #
 # Variables:
 #   PIER_BIN   ruta al binario a probar (si falta, busca en target/ y /content/target/)
@@ -439,10 +440,12 @@ else
 fi
 rm -rf "$CERO/config"
 
-# --- 4. Deploy pier-compose + healthcheck + idempotencia + rollback (PR-010) --
-paso 4/6 "deploy pier-compose + healthcheck + idempotencia + rollback"
+# --- 4. Deploy pier-compose (PR-010) + pier-native (PR-011) -----------------
+paso 4/6 "deploy pier-compose + pier-native + healthcheck + idempotencia + rollback"
 source "$(dirname "$0")/canario-compose.sh"
 e2e_pier_compose
+source "$(dirname "$0")/canario-native.sh"
+e2e_pier_native
 
 # --- 5. Limpieza ------------------------------------------------------------
 paso 5/6 "limpieza"

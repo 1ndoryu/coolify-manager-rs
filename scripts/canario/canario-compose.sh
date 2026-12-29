@@ -268,7 +268,4 @@ else
   pendiente "2a ejecucion idempotente (PR-010)"
   pendiente "fallo inyectado + rollback automatico (PR-010)"
 fi
-pendiente "deploy pier-native + proxy TLS (PR-011: motor aun no existe)"
-pendiente "2a ejecucion idempotente (PR-011)"
-pendiente "fallo inyectado + rollback automatico (PR-011)"
 }

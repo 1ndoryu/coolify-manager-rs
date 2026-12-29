@@ -97,6 +97,7 @@ pub(super) async fn dispatch_lightweight_platform_ops(
             .await
         }
         Command::ComposeDeploy(args) => dispatch_compose_deploy(args, config_path, json).await,
+        Command::NativeDeploy(args) => dispatch_native_deploy(args, config_path, json).await,
         _ => Err(CoolifyError::Validation("grupo lightweight platform ops invalido".into())),
     }
 }
@@ -126,6 +127,42 @@ async fn dispatch_compose_deploy(
             domain: &domain,
             image: &image,
             container_port,
+            health_path: &health_path,
+            env: &env,
+            env_file: env_file.as_deref(),
+            dry_run,
+            print_script,
+            json,
+        },
+    )
+    .await
+}
+
+async fn dispatch_native_deploy(
+    args: crate::cli::NativeDeployArgs,
+    config_path: &Path,
+    json: bool,
+) -> std::result::Result<(), CoolifyError> {
+    let crate::cli::NativeDeployArgs {
+        target,
+        site,
+        domain,
+        artifact,
+        binary,
+        health_path,
+        env,
+        env_file,
+        dry_run,
+        print_script,
+    } = args;
+    pier_coolify::commands::native_deploy::execute(
+        &pier_coolify::commands::native_deploy::ParamsNativeDeploy {
+            config_path,
+            target_name: &target,
+            site: &site,
+            domain: &domain,
+            artifact: &artifact,
+            binary: binary.as_deref(),
             health_path: &health_path,
             env: &env,
             env_file: env_file.as_deref(),

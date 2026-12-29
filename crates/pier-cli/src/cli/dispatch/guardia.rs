@@ -151,6 +151,11 @@ pub fn es_dry_run(command: &Command) -> bool {
             dry_run,
             print_script,
             ..
+        })
+        | Command::NativeDeploy(crate::cli::NativeDeployArgs {
+            dry_run,
+            print_script,
+            ..
         }) => *dry_run || *print_script,
         _ => false,
     }
@@ -196,6 +201,7 @@ pub fn nombre(command: &Command) -> &'static str {
         Command::LightRestore(_) => "light-restore",
         Command::LightSite(_) => "light-site",
         Command::ComposeDeploy(_) => "compose-deploy",
+        Command::NativeDeploy(_) => "native-deploy",
         Command::UninstallCoolify(_) => "uninstall-coolify",
         Command::PurgeDockerHost(_) => "purge-docker-host",
         Command::WpSecurity(_) => "wp-security",
@@ -436,6 +442,45 @@ mod tests {
             "--dry-run",
         ]);
         assert!(verificar(Some(&compose_deploy(true, false)), &args, &Aprobacion::nueva(false, None)).is_ok());
+        assert!(verificar(Some(&real), &args, &Aprobacion::nueva(false, None)).is_err());
+    }
+
+    fn native_deploy(dry_run: bool, print_script: bool) -> Command {
+        Command::NativeDeploy(crate::cli::NativeDeployArgs {
+            target: "default".into(),
+            site: "blog".into(),
+            domain: "blog.ejemplo.test".into(),
+            artifact: PathBuf::from("app"),
+            binary: None,
+            health_path: "/salud".into(),
+            env: vec!["APP_ENV=produccion".into()],
+            env_file: None,
+            dry_run,
+            print_script,
+        })
+    }
+
+    #[test]
+    fn native_deploy_es_mutacion_salvo_dry_run_o_print_script() {
+        let real = native_deploy(false, false);
+        assert_eq!(clase(&real), Clase::Mutacion);
+        assert_eq!(nombre(&real), "native-deploy");
+        assert!(!es_dry_run(&real));
+        assert!(es_dry_run(&native_deploy(true, false)));
+        assert!(es_dry_run(&native_deploy(false, true)));
+        let args = argv(&[
+            "native-deploy",
+            "--target",
+            "default",
+            "--site",
+            "blog",
+            "--domain",
+            "blog.ejemplo.test",
+            "--artifact",
+            "app",
+            "--dry-run",
+        ]);
+        assert!(verificar(Some(&native_deploy(true, false)), &args, &Aprobacion::nueva(false, None)).is_ok());
         assert!(verificar(Some(&real), &args, &Aprobacion::nueva(false, None)).is_err());
     }
 }

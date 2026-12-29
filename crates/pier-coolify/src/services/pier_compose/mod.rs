@@ -16,10 +16,10 @@
  */
 
 mod deploy;
-mod plantillas;
+pub(crate) mod plantillas;
 mod plan;
 mod tipos;
-mod validacion;
+pub(crate) mod validacion;
 
 #[cfg(test)]
 mod tests;

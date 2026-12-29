@@ -49,6 +49,8 @@ pub mod light_backup;
 pub mod light_restore;
 #[path = "plataforma/compose_deploy.rs"]
 pub mod compose_deploy;
+#[path = "plataforma/native_deploy.rs"]
+pub mod native_deploy;
 #[path = "plataforma/light_site.rs"]
 pub mod light_site;
 pub mod list_sites;

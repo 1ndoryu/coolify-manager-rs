@@ -186,6 +186,9 @@ pub enum Command {
     /// Deploy seguro en Docker Compose puro: blue-green, Caddy TLS, healthcheck y rollback (PR-010)
     ComposeDeploy(ComposeDeployArgs),
 
+    /// Deploy seguro fuera de contenedor: systemd endurecido, releases inmutables, proxy TLS y rollback (PR-011)
+    NativeDeploy(NativeDeployArgs),
+
     /// Desinstala Coolify de un target remoto
     UninstallCoolify(UninstallCoolifyArgs),
 
