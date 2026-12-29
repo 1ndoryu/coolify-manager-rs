@@ -28,14 +28,12 @@
 
 ## Siguiente bloque
 
-- `PR-008` — Guardrails de agentes, confirmación destructiva y redacción de secretos como siguiente paso de `P2`.
+- `PR-009` — Renovar servidor MCP a catálogo agnóstico `pier_*` como siguiente paso de `P2`.
 
 ## Pendientes
 
-- [ ] `PR-008` — **Guardrails de agentes, confirmación destructiva y redacción de secretos.** Separar lectura vs mutación planificada (`--yes`/plan-hash), exigir confirmación tipada en destructivas (absorbe `purge-docker-host`), exigir coincidencia exacta por ID en `exec` y redactar secretos (`S1 = 0`). Hecho con suite negativa en 0 fallos.
-  · prioridad: alta · eje: agentes-y-contratos · fase: P2
 - [ ] `PR-009` — **Renovar servidor MCP a catálogo agnóstico `pier_*`.** Migrar tools `coolify_*` a `pier_*` con esquemas estrictos, lectura vs mutación planificada, recursos de estado/auditoría y respuestas compactas (`S6`). Hecho con smoke MCP automatizado en sandbox.
-  · prioridad: alta · eje: agentes-y-contratos · fase: P2 · depende-de: PR-008
+  · prioridad: alta · eje: agentes-y-contratos · fase: P2
 - [ ] `PR-010` — **Motor `pier-compose`: deploy seguro en Docker Compose puro sin Coolify.** Evolucionar `lightweight_runtime_manager` con proxy TLS automático (Caddy/Traefik), imagen OCI/build reproducible, env seguro, healthcheck, zero-downtime y rollback atómico E11. Hecho con E2E completo en sandbox.
   · prioridad: alta · eje: motores-y-migracion · fase: P3
 - [ ] `PR-011` — **Motor `pier-native`: deploy seguro fuera de contenedor (bare-metal `systemd`).** Provisión de usuario aislado, releases inmutables con symlink `current` atómico, unidad `systemd` endurecida, proxy TLS, healthcheck y rollback instantáneo. Hecho con E2E verde en sandbox.
